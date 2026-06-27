@@ -1,0 +1,359 @@
+/* eslint-disable @next/next/no-img-element */
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import QRCode from "qrcode";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  ImageIcon,
+  Link2,
+  LogOut,
+  MessageCircleMore,
+  MoreHorizontal,
+  Package,
+  PackageCheck,
+  PackageX,
+  Pencil,
+  Plus,
+  QrCode,
+  Settings2,
+  Shapes,
+  Store,
+  Trash2,
+} from "lucide-react";
+import { sellerLogout } from "@/app/(auth)/actions";
+import { deleteCategory, deleteProduct, saveCategory, saveProduct, toggleProduct, updateStore } from "@/app/seller/actions";
+import { categorySchema, productSchema, storeSchema, type CategoryInput, type CategoryOutput, type ProductInput, type ProductOutput, type StoreInput, type StoreOutput } from "@/lib/validation";
+import { formatPrice } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { UploadField } from "@/components/upload-field";
+
+type Category = { id: string; name: string; sortOrder: number };
+type Product = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  imageUrl: string | null;
+  isAvailable: boolean;
+  sortOrder: number;
+  categoryId: string | null;
+  category: { name: string } | null;
+};
+type SellerData = {
+  name: string;
+  slug: string;
+  description: string | null;
+  whatsappPhone: string;
+  logoUrl: string | null;
+  primaryColor: string | null;
+  isActive: boolean;
+  status: "trial" | "active" | "expired" | "suspended";
+};
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="field-error">{message}</p> : null;
+}
+
+function EmptyState({ icon: Icon, title, text, action }: { icon: typeof Package; title: string; text: string; action?: React.ReactNode }) {
+  return <div className="rounded-2xl border border-dashed py-14 text-center"><span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground"><Icon className="size-6" /></span><p className="font-bold">{title}</p><p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>{action && <div className="mt-5">{action}</div>}</div>;
+}
+
+function ProductDialog({ product, categories, trigger }: { product?: Product; categories: Category[]; trigger: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const form = useForm<ProductInput, unknown, ProductOutput>({
+    resolver: zodResolver(productSchema),
+    values: {
+      id: product?.id,
+      name: product?.name || "",
+      description: product?.description || "",
+      price: product?.price ?? 0,
+      imageUrl: product?.imageUrl || "",
+      categoryId: product?.categoryId || "",
+      sortOrder: product?.sortOrder ?? 0,
+      isAvailable: product?.isAvailable ?? true,
+    },
+  });
+  const isAvailable = useWatch({ control: form.control, name: "isAvailable" });
+  const imageUrl = useWatch({ control: form.control, name: "imageUrl" });
+
+  const submit = form.handleSubmit((values) => startTransition(async () => {
+    const result = await saveProduct(values);
+    if (result.error) return setError(result.error);
+    setOpen(false);
+    router.refresh();
+  }));
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <span className="contents" onClick={() => setOpen(true)}>{trigger}</span>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{product ? "تعديل المنتج" : "إضافة منتج"}</DialogTitle><DialogDescription>خلّي المعلومات مختصرة وواضحة لزبائن الموبايل.</DialogDescription></DialogHeader>
+        <form onSubmit={submit} className="grid gap-4">
+          <div className="field-group"><Label htmlFor={`product-name-${product?.id || "new"}`}>اسم المنتج</Label><Input id={`product-name-${product?.id || "new"}`} {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
+          <div className="field-group"><Label>الوصف</Label><Textarea placeholder="وصف مختصر اختياري" {...form.register("description")} /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="field-group"><Label>السعر (د.ع)</Label><Input type="number" min="0" dir="ltr" {...form.register("price")} /><FieldError message={form.formState.errors.price?.message} /></div>
+            <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
+          </div>
+          <div className="field-group"><Label>القسم</Label><select className="h-11 rounded-xl border bg-background px-3 text-sm" {...form.register("categoryId")}><option value="">بدون قسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
+          <UploadField label="صورة المنتج" value={imageUrl} onChange={value => form.setValue("imageUrl", value, { shouldValidate: true })} />
+          <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">متوفر</span><span className="text-xs text-muted-foreground">الزبون يكدر يضيفه للسلة</span></span><Switch checked={Boolean(isAvailable)} onCheckedChange={(value) => form.setValue("isAvailable", value)} /></label>
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ المنتج"}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CategoryDialog({ category, trigger }: { category?: Category; trigger: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const form = useForm<CategoryInput, unknown, CategoryOutput>({
+    resolver: zodResolver(categorySchema),
+    values: { id: category?.id, name: category?.name || "", sortOrder: category?.sortOrder ?? 0 },
+  });
+  const submit = form.handleSubmit((values) => startTransition(async () => {
+    const result = await saveCategory(values);
+    if (result.error) return setError(result.error);
+    setOpen(false);
+    router.refresh();
+  }));
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{category ? "تعديل القسم" : "إضافة قسم"}</DialogTitle><DialogDescription>الأقسام تساعد الزبون يلقى طلبه بسرعة.</DialogDescription></DialogHeader>
+        <form onSubmit={submit} className="grid gap-4">
+          <div className="field-group"><Label>اسم القسم</Label><Input {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
+          <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ القسم"}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteDialog({ kind, name, onDelete, trigger }: { kind: string; name: string; onDelete: () => Promise<unknown>; trigger: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>حذف {kind}؟</DialogTitle><DialogDescription>راح ينحذف “{name}” نهائياً وما تگدر ترجع العملية.</DialogDescription></DialogHeader>
+        <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button variant="destructive" disabled={pending} onClick={() => startTransition(async () => { await onDelete(); setOpen(false); router.refresh(); })}><Trash2 /> {pending ? "جاري الحذف…" : "حذف"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function StoreForm({ seller }: { seller: SellerData }) {
+  const [result, setResult] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const form = useForm<StoreInput, unknown, StoreOutput>({
+    resolver: zodResolver(storeSchema),
+    values: {
+      name: seller.name,
+      description: seller.description || "",
+      whatsappPhone: seller.whatsappPhone,
+      logoUrl: seller.logoUrl || "",
+      primaryColor: seller.primaryColor || "#168348",
+      isActive: seller.isActive,
+    },
+  });
+  const primaryColor = useWatch({ control: form.control, name: "primaryColor" });
+  const isActive = useWatch({ control: form.control, name: "isActive" });
+  const logoUrl = useWatch({ control: form.control, name: "logoUrl" });
+  return (
+    <Card>
+      <CardHeader><CardTitle>معلومات المتجر</CardTitle><CardDescription>هاي المعلومات تظهر بأعلى الكاتالوج العام.</CardDescription></CardHeader>
+      <CardContent>
+        <form className="grid gap-5" onSubmit={form.handleSubmit((values) => startTransition(async () => {
+          const response = await updateStore(values);
+          setResult(response.error || "تم الحفظ");
+          if (response.ok) router.refresh();
+        }))}>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="field-group"><Label>اسم المتجر</Label><Input {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
+            <div className="field-group"><Label>رقم واتساب</Label><Input dir="ltr" {...form.register("whatsappPhone")} /><FieldError message={form.formState.errors.whatsappPhone?.message} /></div>
+          </div>
+          <div className="field-group"><Label>الوصف</Label><Textarea {...form.register("description")} /></div>
+          <div className="grid gap-5 md:grid-cols-[1fr_160px]">
+            <UploadField label="شعار المتجر" value={logoUrl} onChange={value => form.setValue("logoUrl", value, { shouldValidate: true })} />
+            <div className="field-group"><Label>اللون الرئيسي</Label><div className="flex gap-2"><Input type="color" className="w-14 p-1" value={String(primaryColor)} onChange={(event) => form.setValue("primaryColor", event.target.value)} /><Input dir="ltr" {...form.register("primaryColor")} /></div></div>
+          </div>
+          <label className="flex items-center justify-between rounded-xl border p-4"><span><span className="block font-semibold">المتجر العام مفعّل</span><span className="text-sm text-muted-foreground">عطّله حتى تظهر رسالة المتجر غير متاح</span></span><Switch checked={Boolean(isActive)} onCheckedChange={(value) => form.setValue("isActive", value)} /></label>
+          {result && <p className={`rounded-xl p-3 text-sm ${result === "تم الحفظ" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{result}</p>}
+          <Button className="w-fit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ التغييرات"}</Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StoreLink({ url }: { url: string }) {
+  const [qr, setQr] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(url, { width: 640, margin: 2, color: { dark: "#18181b", light: "#ffffff" } }).then((value) => active && setQr(value));
+    return () => { active = false; };
+  }, [url]);
+  const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); };
+  return (
+    <Card className="overflow-hidden">
+      <div className="grid lg:grid-cols-[1fr_190px]">
+        <div className="p-5 sm:p-6">
+          <div className="mb-5 flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><Link2 /></span><div><p className="font-bold">رابط الكاتالوج العام</p><p className="text-sm text-muted-foreground">شاركه بأي مكان يوصل منه الزبائن إلك.</p></div></div>
+          <div dir="ltr" className="truncate rounded-xl bg-muted px-4 py-3 text-sm font-medium">{url}</div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "تم النسخ" : "نسخ الرابط"}</Button>
+            <Button variant="outline" asChild><Link href={url} target="_blank"><ExternalLink /> معاينة</Link></Button>
+            <Button variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(`شوفوا منتجاتنا واطلبوا مباشرة:\n${url}`)}`} target="_blank" rel="noreferrer"><MessageCircleMore /> مشاركة بواتساب</a></Button>
+          </div>
+        </div>
+        <div className="flex items-center justify-center border-t bg-zinc-50 p-5 lg:border-s lg:border-t-0">
+          {qr ? <div className="text-center">{/* Data URL generated in-browser; next/image is not useful here. */}<img src={qr} alt="رمز QR للكاتالوج" className="mx-auto size-32 rounded-lg" /><Button variant="ghost" size="sm" className="mt-2" asChild><a href={qr} download="talablink-qr.png"><Download /> تنزيل QR</a></Button></div> : <QrCode className="size-12 animate-pulse text-zinc-300" />}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function SellerDashboard({ seller, products, categories, publicUrl }: { seller: SellerData; products: Product[]; categories: Category[]; publicUrl: string }) {
+  const router = useRouter();
+  const active = products.filter((product) => product.isAvailable).length;
+  const stats = [
+    ["كل المنتجات", products.length, Package],
+    ["المتوفرة", active, PackageCheck],
+    ["غير المتوفرة", products.length - active, PackageX],
+  ] as const;
+
+  return (
+    <div className="min-h-[100dvh] bg-zinc-50">
+      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+        <div className="shell flex h-18 items-center justify-between">
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-white"><Store className="size-5" /></span><div><p className="font-bold leading-5">{seller.name}</p><p className="text-xs text-muted-foreground">لوحة البائع</p></div></div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" className="hidden sm:inline-flex" asChild><Link href={`/s/${seller.slug}`} target="_blank"><ExternalLink /> الكاتالوج العام</Link></Button>
+            <form action={sellerLogout}><Button variant="ghost" size="icon" aria-label="Log out"><LogOut /></Button></form>
+          </div>
+        </div>
+      </header>
+
+      <main className="shell py-7 sm:py-10">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div><div className="mb-2 flex items-center gap-2"><Badge variant={seller.status === "active" ? "success" : seller.status === "trial" ? "warning" : "destructive"}>{seller.status}</Badge>{!seller.isActive && <Badge variant="secondary">المتجر متوقف</Badge>}</div><h1 className="text-3xl font-bold tracking-tight">هلا بيك.</h1><p className="mt-1 text-muted-foreground">خلّي كاتالوجك دقيق وجاهز للمشاركة.</p></div>
+          <ProductDialog categories={categories} trigger={<Button><Plus /> إضافة منتج</Button>} />
+        </div>
+
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          {stats.map(([label, value, Icon]) => <Card key={label}><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-bold">{value}</p></div><span className="grid size-11 place-items-center rounded-xl bg-muted text-muted-foreground"><Icon className="size-5" /></span></CardContent></Card>)}
+        </div>
+        <div className="mb-7"><StoreLink url={publicUrl} /></div>
+
+        <Tabs defaultValue="products">
+          <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
+            <TabsTrigger value="products"><Package /> المنتجات</TabsTrigger>
+            <TabsTrigger value="categories"><Shapes /> الأقسام</TabsTrigger>
+            <TabsTrigger value="store"><Settings2 /> إعدادات المتجر</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="products">
+            <Card>
+              <CardHeader className="flex-row items-center justify-between"><div><CardTitle>المنتجات</CardTitle><CardDescription>الأسعار والتوفر تتحدث مباشرة بالكاتالوج العام.</CardDescription></div><ProductDialog categories={categories} trigger={<Button size="sm"><Plus /> إضافة</Button>} /></CardHeader>
+              <CardContent>
+                {!products.length ? <EmptyState icon={Package} title="ماكو منتجات بعد" text="أضف أول منتج حتى تبدي تبني الكاتالوج." action={<ProductDialog categories={categories} trigger={<Button><Plus /> إضافة أول منتج</Button>} />} /> : (
+                  <>
+                    <div className="grid gap-3 md:hidden">
+                      {products.map((product) => (
+                        <div key={product.id} className="rounded-xl border p-4">
+                          <div className="flex items-start gap-3">
+                            {product.imageUrl ? <img src={product.imageUrl} alt="" className="size-14 rounded-xl border object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted text-zinc-400"><ImageIcon /></span>}
+                            <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="mt-1 text-sm text-muted-foreground">{product.category?.name || "بدون قسم"} · {formatPrice(product.price)}</p></div>
+                            <Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); router.refresh(); }} />
+                          </div>
+                          <div className="mt-4 grid grid-cols-2 gap-2">
+                            <ProductDialog product={product} categories={categories} trigger={<Button variant="outline" size="sm"><Pencil /> تعديل</Button>} />
+                            <DeleteDialog kind="منتج" name={product.name} onDelete={() => deleteProduct(product.id)} trigger={<Button variant="ghost" size="sm" className="text-red-600"><Trash2 /> حذف</Button>} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="hidden md:block">
+                      <Table>
+                        <TableHeader><TableRow><TableHead>المنتج</TableHead><TableHead>القسم</TableHead><TableHead>السعر</TableHead><TableHead>متوفر</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
+                        <TableBody>
+                          {products.map((product) => (
+                            <TableRow key={product.id}>
+                              <TableCell><div className="flex min-w-52 items-center gap-3">{product.imageUrl ? /* User-provided image hosts are unrestricted in this MVP. */ <img src={product.imageUrl} alt="" className="size-11 rounded-lg border object-cover" /> : <span className="grid size-11 place-items-center rounded-lg bg-muted text-zinc-400"><ImageIcon /></span>}<div><p className="font-bold">{product.name}</p>{product.description && <p className="max-w-64 truncate text-xs text-muted-foreground">{product.description}</p>}</div></div></TableCell>
+                              <TableCell>{product.category?.name || "—"}</TableCell>
+                              <TableCell className="whitespace-nowrap font-semibold">{formatPrice(product.price)}</TableCell>
+                              <TableCell><Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); router.refresh(); }} /></TableCell>
+                              <TableCell>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <ProductDialog product={product} categories={categories} trigger={<DropdownMenuItem onSelect={(event) => event.preventDefault()}><Pencil /> تعديل</DropdownMenuItem>} />
+                                    <DropdownMenuSeparator />
+                                    <DeleteDialog kind="منتج" name={product.name} onDelete={() => deleteProduct(product.id)} trigger={<DropdownMenuItem className="text-red-600" onSelect={(event) => event.preventDefault()}><Trash2 /> حذف</DropdownMenuItem>} />
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="categories">
+            <Card>
+              <CardHeader className="flex-row items-center justify-between"><div><CardTitle>الأقسام</CardTitle><CardDescription>استخدم رقم ترتيب أقل حتى يظهر القسم أولاً.</CardDescription></div><CategoryDialog trigger={<Button size="sm"><Plus /> إضافة</Button>} /></CardHeader>
+              <CardContent>
+                {!categories.length ? <EmptyState icon={Shapes} title="ماكو أقسام بعد" text="الأقسام اختيارية، بس تفيد من يصير عندك عدة منتجات." action={<CategoryDialog trigger={<Button><Plus /> إضافة قسم</Button>} />} /> : (
+                  <div className="divide-y rounded-xl border">
+                    {categories.map((category) => <div key={category.id} className="flex items-center gap-3 p-4"><span className="grid size-9 place-items-center rounded-lg bg-muted text-sm font-bold">{category.sortOrder}</span><p className="flex-1 font-semibold">{category.name}</p><CategoryDialog category={category} trigger={<Button variant="ghost" size="icon"><Pencil /></Button>} /><DeleteDialog kind="category" name={category.name} onDelete={() => deleteCategory(category.id)} trigger={<Button variant="ghost" size="icon" className="text-red-600"><Trash2 /></Button>} /></div>)}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="store"><StoreForm seller={seller} /></TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum SubscriptionStatus {
+  trial
+  active
+  expired
+  suspended
+}
+
+enum SelectedPlan {
+  launch_3_months
+  six_months
+  renewal_6_months
+}
+
+enum PaymentStatus {
+  unpaid
+  receipt_uploaded
+  verified
+  rejected
+}
+
+enum SetupStatus {
+  pending
+  in_progress
+  completed
+  quality_approved
+}
+
+enum CommissionStatus {
+  pending
+  approved
+  paid
+  rejected
+}
+
+enum PayoutStatus {
+  pending
+  paid
+  cancelled
+}
+
+enum ActorType {
+  admin
+  rep
+  seller
+}
+
+enum PotentialClientStatus {
+  claimed
+  messaged
+  replied
+  interested
+  demo_sent
+  payment_sent
+  converted
+  rejected
+  no_response
+  expired
+}
+
+enum LeadPriority {
+  low
+  medium
+  high
+}
+
+model Seller {
+  id                     String             @id @default(cuid())
+  name                   String
+  slug                   String             @unique
+  description            String?
+  whatsappPhone          String
+  logoUrl                String?
+  primaryColor           String?
+  phone                  String             @unique
+  passwordHash           String
+  status                 SubscriptionStatus @default(trial)
+  isActive               Boolean            @default(true)
+  monthlyFee             Int?
+  notes                  String?
+  repId                  String?
+  rep                    Rep?               @relation(fields: [repId], references: [id], onDelete: SetNull)
+  commissionAmount       Int                @default(10000)
+  commissionPaidAt       DateTime?
+  selectedPlan           SelectedPlan       @default(six_months)
+  pricePaid              Int                @default(35000)
+  paymentStatus          PaymentStatus      @default(unpaid)
+  setupStatus            SetupStatus        @default(pending)
+  subscriptionStatus     SubscriptionStatus @default(trial)
+  subscriptionStartsAt   DateTime?
+  subscriptionEndsAt     DateTime?
+  receiptImageUrl        String?
+  receiptUploadedAt      DateTime?
+  paymentVerifiedAt      DateTime?
+  paymentRejectedAt      DateTime?
+  paymentRejectionReason String?
+  qualityApprovedAt      DateTime?
+  activatedAt            DateTime?
+  city                   String?
+  niche                  String?
+  instagramUrl           String?
+  clientNotes            String?
+  publicAccessOverride   Boolean            @default(false)
+  commission             Commission?
+  potentialClient        PotentialClient?
+  categories             Category[]
+  products               Product[]
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@index([name])
+  @@index([repId])
+}
+
+model Rep {
+  id               String            @id @default(cuid())
+  name             String
+  code             String            @unique
+  phone            String            @unique
+  passwordHash     String
+  isActive         Boolean           @default(true)
+  notes            String?
+  sellers          Seller[]
+  commissions      Commission[]
+  payoutBatches    PayoutBatch[]
+  potentialClients PotentialClient[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([name])
+}
+
+model PotentialClient {
+  id                  String                @id @default(cuid())
+  repId               String
+  rep                 Rep                   @relation(fields: [repId], references: [id], onDelete: Cascade)
+  sellerId            String?               @unique
+  seller              Seller?               @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  businessName        String
+  instagramUsername   String?
+  instagramUrl        String?
+  normalizedInstagram String?
+  whatsappPhone       String?
+  phone               String?
+  normalizedPhone     String?
+  city                String?
+  niche               String?
+  notes               String?
+  status              PotentialClientStatus @default(claimed)
+  priority            LeadPriority          @default(medium)
+  lastContactedAt     DateTime?
+  nextFollowUpAt      DateTime?
+  claimExpiresAt      DateTime?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([repId, status])
+  @@index([normalizedInstagram, status])
+  @@index([normalizedPhone, status])
+  @@index([claimExpiresAt])
+}
+
+model Commission {
+  id              String           @id @default(cuid())
+  repId           String
+  rep             Rep              @relation(fields: [repId], references: [id], onDelete: Restrict)
+  sellerId        String           @unique
+  seller          Seller           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  amount          Int              @default(10000)
+  status          CommissionStatus @default(pending)
+  approvedAt      DateTime?
+  paidAt          DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  payoutBatchId   String?
+  payoutBatch     PayoutBatch?     @relation(fields: [payoutBatchId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([repId, status])
+  @@index([payoutBatchId])
+}
+
+model PayoutBatch {
+  id          String       @id @default(cuid())
+  repId       String
+  rep         Rep          @relation(fields: [repId], references: [id], onDelete: Restrict)
+  totalAmount Int
+  status      PayoutStatus @default(pending)
+  weekStart   DateTime
+  weekEnd     DateTime
+  paidAt      DateTime?
+  notes       String?
+  commissions Commission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([repId, weekStart])
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  actorType  ActorType
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([targetType, targetId])
+  @@index([actorType, actorId])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  sellerId  String
+  seller    Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([sellerId, name])
+  @@index([sellerId, sortOrder])
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  sellerId    String
+  seller      Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name        String
+  description String?
+  price       Int
+  imageUrl    String?
+  isAvailable Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([sellerId, sortOrder])
+  @@index([categoryId])
+}

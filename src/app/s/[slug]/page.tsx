@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Store } from "lucide-react";
+import { Catalog } from "@/components/catalog";
+import { db } from "@/lib/db";
+import { catalogIsAvailable } from "@/lib/billing";
+
+export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const seller = await db.seller.findUnique({ where: { slug }, select: { name: true, description: true } });
+  return seller ? { title: seller.name, description: seller.description } : {};
+}
+
+export default async function CatalogPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const seller = await db.seller.findUnique({
+    where: { slug },
+    include: {
+      categories: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+      products: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+    },
+  });
+  if (!seller) notFound();
+
+  if (!catalogIsAvailable(seller)) {
+    return (
+      <main className="grid min-h-[100dvh] place-items-center bg-zinc-50 p-6 text-center">
+        <div><span className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-white text-zinc-400 shadow-sm"><Store className="size-8" /></span><h1 className="text-2xl font-bold">هذا الكتالوك غير متاح حالياً.</h1><p className="mt-2 text-muted-foreground">يرجى التواصل مع صاحب المتجر أو المحاولة لاحقاً</p></div>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <Catalog
+        seller={{ name: seller.name, description: seller.description, whatsappPhone: seller.whatsappPhone, logoUrl: seller.logoUrl, primaryColor: seller.primaryColor }}
+        categories={seller.categories.map(({ id, name }) => ({ id, name }))}
+        products={seller.products.map(({ id, name, description, price, imageUrl, isAvailable, categoryId }) => ({ id, name, description, price, imageUrl, isAvailable, categoryId }))}
+      />
+      <footer className="border-t bg-white py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
+    </>
+  );
+}
