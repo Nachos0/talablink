@@ -135,6 +135,8 @@ model Rep {
   passwordHash     String
   isActive         Boolean           @default(true)
   notes            String?
+  termsAcceptedAt  DateTime?
+  termsVersion     String?
   sellers          Seller[]
   commissions      Commission[]
   payoutBatches    PayoutBatch[]

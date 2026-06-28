@@ -147,7 +147,7 @@ function SellerDialog({
       description: seller?.description || "",
       whatsappPhone: seller?.whatsappPhone || "",
       logoUrl: seller?.logoUrl || "",
-      primaryColor: seller?.primaryColor || "#168348",
+      primaryColor: seller?.primaryColor || "#2557d6",
       phone: seller?.phone || "",
       password: "",
       status: "trial",
@@ -219,7 +219,7 @@ function SellerDialog({
             <Label>رابط إنستغرام / الصفحة</Label>
             <Input dir="ltr" {...form.register("instagramUrl")} />
           </div>
-          <div className="flex items-center justify-between rounded-xl border bg-emerald-50/60 px-4 py-3">
+          <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
             <span className="text-sm font-semibold">اشتراك ٦ أشهر</span>
             <strong className="text-primary">٣٥٬٠٠٠ د.ع</strong>
           </div>
@@ -255,7 +255,7 @@ function SellerDialog({
             </div>
           </div>
           {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
               {error}
             </p>
           )}
@@ -298,7 +298,7 @@ function ReceiptDialog({ seller }: { seller: Seller }) {
           </DialogHeader>
           <UploadField label="صورة الوصل" value={url} onChange={setUrl} />
           {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
               {error}
             </p>
           )}
@@ -421,6 +421,7 @@ function ProductsDialog({ seller }: { seller: Seller }) {
               label="صورة المنتج"
               value={image}
               onChange={(value) => form.setValue("imageUrl", value)}
+              allowUrl
             />
             <label className="flex items-center justify-between">
               <span className="font-semibold">متوفر</span>
@@ -545,8 +546,8 @@ export function RepDashboard({
     </div>
   );
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
-      <header className="border-b bg-white">
+    <div className="min-h-[100dvh] bg-background">
+      <header className="border-b bg-card">
         <div className="shell flex h-18 items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-primary text-white">
@@ -565,7 +566,7 @@ export function RepDashboard({
         </div>
       </header>
       <main className="shell py-8">
-        <div className="mb-7 rounded-3xl bg-zinc-950 p-6 text-white shadow-xl shadow-zinc-950/10 sm:p-8">
+        <div className="mb-7 rounded-3xl bg-[#111318] p-6 text-[#f3f5f7] shadow-xl shadow-zinc-950/10 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
               <p className="mb-2 text-3xl font-bold sm:text-5xl">
@@ -638,11 +639,11 @@ export function RepDashboard({
             </Card>
           ))}
         </div>
-        <Card className="mb-7 overflow-hidden border-emerald-200 bg-emerald-50/70">
+        <Card className="mb-7 overflow-hidden border-primary/20 bg-primary/5">
           <CardContent className="grid gap-5 p-5 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <p className="font-bold text-emerald-950">مهام اليوم</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-sm text-emerald-900">
+              <p className="font-bold text-foreground">مهام اليوم</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-sm text-foreground/80">
                 {[
                   "أضف 20 عميل",
                   "راسل 20 عميل",
@@ -651,14 +652,14 @@ export function RepDashboard({
                 ].map((task) => (
                   <span
                     key={task}
-                    className="rounded-lg bg-white px-3 py-2 shadow-sm"
+                    className="rounded-lg bg-card px-3 py-2 shadow-sm"
                   >
                     {task}
                   </span>
                 ))}
               </div>
             </div>
-            <p className="max-w-md text-sm font-semibold leading-6 text-emerald-900">
+            <p className="max-w-md text-sm font-semibold leading-6 text-foreground/80">
               3 زبائن مدفوعين = 30,000 دينار عمولة. النتائج تعتمد على شغلك
               ومتابعتك.
             </p>

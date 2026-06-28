@@ -85,6 +85,8 @@ CREATE TABLE "Rep" (
     "passwordHash" TEXT NOT NULL,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
     "notes" TEXT,
+    "termsAcceptedAt" TIMESTAMP(3),
+    "termsVersion" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

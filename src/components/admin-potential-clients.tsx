@@ -95,7 +95,7 @@ function Convert({ lead }: { lead: AdminLead }) {
           />
         </div>
         {error && (
-          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
             {error}
           </p>
         )}
@@ -176,8 +176,8 @@ export function AdminPotentialClients({
     router.refresh();
   };
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
-      <header className="border-b bg-white">
+    <div className="min-h-[100dvh] bg-background">
+      <header className="border-b bg-card">
         <div className="shell flex min-h-20 items-center gap-3">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/admin" aria-label="العودة للوحة الإدارة">
@@ -196,7 +196,7 @@ export function AdminPotentialClients({
         {error && (
           <p
             role="alert"
-            className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+            className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300"
           >
             {error}
           </p>
@@ -212,7 +212,7 @@ export function AdminPotentialClients({
             />
           </div>
           <select
-            className="h-11 rounded-xl border bg-white px-3"
+            className="h-11 rounded-xl border bg-card px-3"
             value={rep}
             onChange={(e) => setRep(e.target.value)}
           >
@@ -224,7 +224,7 @@ export function AdminPotentialClients({
             ))}
           </select>
           <select
-            className="h-11 rounded-xl border bg-white px-3"
+            className="h-11 rounded-xl border bg-card px-3"
             value={city}
             onChange={(e) => setCity(e.target.value)}
           >
@@ -236,7 +236,7 @@ export function AdminPotentialClients({
             ))}
           </select>
           <select
-            className="h-11 rounded-xl border bg-white px-3"
+            className="h-11 rounded-xl border bg-card px-3"
             value={niche}
             onChange={(e) => setNiche(e.target.value)}
           >
@@ -248,7 +248,7 @@ export function AdminPotentialClients({
             ))}
           </select>
           <select
-            className="h-11 rounded-xl border bg-white px-3"
+            className="h-11 rounded-xl border bg-card px-3"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
@@ -294,7 +294,7 @@ export function AdminPotentialClients({
                   <div className="mt-4 flex flex-wrap gap-2">
                     <select
                       aria-label="إعادة تعيين المندوب"
-                      className="h-9 rounded-lg border bg-white px-2 text-sm"
+                      className="h-9 rounded-lg border bg-card px-2 text-sm"
                       value={lead.repId}
                       onChange={(e) =>
                         act(reassignPotentialClient(lead.id, e.target.value))
@@ -326,7 +326,7 @@ export function AdminPotentialClients({
                     </Button>
                   </div>
                 ) : (
-                  <p className="mt-4 text-sm font-semibold text-emerald-700">
+                  <p className="mt-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                     تم إنشاء حساب البائع
                   </p>
                 )}

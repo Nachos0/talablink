@@ -6,9 +6,9 @@ export const metadata = { title: "دخول البائع" };
 
 export default function SellerLoginPage() {
   return (
-    <main className="grid min-h-[100dvh] bg-zinc-50 lg:grid-cols-[.85fr_1.15fr]">
+    <main className="grid min-h-[100dvh] bg-background lg:grid-cols-[.85fr_1.15fr]">
       <section className="flex items-center justify-center p-5 sm:p-10"><AuthForm role="seller" /></section>
-      <section className="relative hidden overflow-hidden bg-zinc-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-[#111318] p-12 text-[#f3f5f7] lg:flex lg:flex-col lg:justify-between">
         <Link href="/" className="flex items-center gap-3 font-bold"><span className="grid size-10 place-items-center rounded-xl bg-primary"><Store /></span>TalabLink</Link>
         <div className="max-w-xl"><p className="text-5xl font-bold leading-[1.1] tracking-tight">خلّي منتجاتك محدثة، وخلي واتساب يكمل الطلب.</p><p className="mt-6 text-lg leading-8 text-zinc-400">عدّل التوفر والأسعار والأقسام ومعلومات المتجر من لوحة واحدة واضحة.</p></div>
         <p className="text-sm text-zinc-500">رابط طلب — البيع صار أبسط.</p>

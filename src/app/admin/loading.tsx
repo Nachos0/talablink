@@ -1,3 +1,3 @@
 export default function AdminLoading() {
-  return <div className="min-h-[100dvh] bg-zinc-50"><div className="h-18 border-b bg-white" /><div className="shell grid gap-5 py-10"><div className="h-20 w-72 rounded-2xl bg-zinc-200" /><div className="grid gap-3 sm:grid-cols-3">{Array.from({ length: 3 }).map((_, index) => <div className="h-28 rounded-2xl bg-zinc-200" key={index} />)}</div><div className="h-96 rounded-2xl bg-zinc-200" /></div></div>;
+  return <div className="min-h-[100dvh] bg-background"><div className="h-18 border-b bg-card" /><div className="shell grid gap-5 py-10"><div className="h-20 w-72 rounded-2xl bg-muted" /><div className="grid gap-3 sm:grid-cols-3">{Array.from({ length: 3 }).map((_, index) => <div className="h-28 rounded-2xl bg-muted" key={index} />)}</div><div className="h-96 rounded-2xl bg-muted" /></div></div>;
 }

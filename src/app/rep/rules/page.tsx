@@ -61,7 +61,7 @@ function ListCard({ title, items }: { title: string; items: string[] }) {
 export default async function RulesPage() {
   await requireRep();
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
+    <div className="min-h-[100dvh] bg-background">
       <RepToolHeader
         title="قواعد الشغل"
         description="حقوقك ومسؤولياتك كمندوب"

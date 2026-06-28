@@ -120,7 +120,7 @@ function Confirm({
           <DialogDescription>{text}</DialogDescription>
         </DialogHeader>
         {error && (
-          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
             {error}
           </p>
         )}
@@ -223,7 +223,7 @@ function SubscriptionDialog({
             تاريخ النهاية أو تجاوز شروط التفعيل.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center justify-between rounded-xl border bg-emerald-50/60 px-4 py-3">
+        <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
           <span className="font-semibold">
             {seller.subscriptionStatus === "trial" ? "ديمو 3 أيام" : "فعّال 6 أشهر"}
           </span>
@@ -416,7 +416,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
           <CardTitle>المدفوعات والاشتراكات</CardTitle>
           <div className="grid gap-2 pt-3 sm:grid-cols-4">
             <select
-              className="h-10 rounded-xl border bg-white px-3 text-sm"
+              className="h-10 rounded-xl border bg-card px-3 text-sm"
               value={rep}
               onChange={(e) => setRep(e.target.value)}
             >
@@ -428,7 +428,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               ))}
             </select>
             <select
-              className="h-10 rounded-xl border bg-white px-3 text-sm"
+              className="h-10 rounded-xl border bg-card px-3 text-sm"
               value={payment}
               onChange={(e) => setPayment(e.target.value)}
             >
@@ -442,7 +442,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               )}
             </select>
             <select
-              className="h-10 rounded-xl border bg-white px-3 text-sm"
+              className="h-10 rounded-xl border bg-card px-3 text-sm"
               value={commission}
               onChange={(e) => setCommission(e.target.value)}
             >
@@ -454,7 +454,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               ))}
             </select>
             <select
-              className="h-10 rounded-xl border bg-white px-3 text-sm"
+              className="h-10 rounded-xl border bg-card px-3 text-sm"
               value={subscription}
               onChange={(e) => setSubscription(e.target.value)}
             >
@@ -505,7 +505,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                   </TableCell>
                   <TableCell>
                     <select
-                      className="rounded-lg border bg-white p-2 text-xs"
+                      className="rounded-lg border bg-card p-2 text-xs"
                       value={seller.subscriptionStatus}
                       onChange={async (e) => {
                         await setSubscriptionStatus(

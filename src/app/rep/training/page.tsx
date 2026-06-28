@@ -66,7 +66,7 @@ const sections = [
 export default async function TrainingPage() {
   await requireRep();
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
+    <div className="min-h-[100dvh] bg-background">
       <RepToolHeader
         title="طريقة البيع"
         description="خطوات عملية من البحث إلى العمولة"

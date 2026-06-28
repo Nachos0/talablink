@@ -1,85 +1,150 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft, Check, MessageCircleMore, Store } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  ArrowLeft,
+  Check,
+  MessageCircleMore,
+  PackageCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+} from "lucide-react";
 
-const demos = [
-  ["مطبخ أم علي", "um-ali-kitchen"],
-  ["لمعة بيوتي", "lamaa-beauty"],
-  ["دار بغداد", "dar-baghdad"],
+const features = [
+  "متجر جاهز للموبايل",
+  "طلبات مباشرة على واتساب",
+  "إدارة سهلة للمنتجات",
+  "رابط واحد لكل شيء",
 ];
 
 export default function Home() {
   return (
-    <main className="min-h-[100dvh] overflow-hidden bg-white">
-      <header className="shell flex h-20 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 font-bold">
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-white"><Store className="size-5" /></span>
-          <span className="text-lg">TalabLink <span className="text-muted-foreground">/ رابط طلب</span></span>
+    <main className="landing-page min-h-[100dvh] overflow-hidden">
+      <header className="landing-nav shell">
+        <Link href="/" className="landing-logo" aria-label="طلب لنك، الصفحة الرئيسية">
+          <span className="landing-logo-mark"><Store aria-hidden /></span>
+          <span>طلب لنك</span>
         </Link>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" className="hidden sm:inline-flex" asChild><Link href="/rep/login">دخول المندوب</Link></Button>
-          <Button variant="ghost" asChild><Link href="/seller/login">دخول البائع</Link></Button>
-          <Button className="hidden sm:inline-flex" asChild><Link href="/admin/login">الإدارة</Link></Button>
-        </div>
+        <nav className="landing-nav-links" aria-label="التنقل الرئيسي">
+          <Link href="#how">شلون يشتغل؟</Link>
+          <Link href="/rep/login">دخول المندوب</Link>
+          <Link href="/seller/login" className="landing-nav-cta">
+            دخول البائع
+          </Link>
+        </nav>
       </header>
 
-      <section className="shell grid min-h-[calc(100dvh-5rem)] items-center gap-14 py-16 lg:grid-cols-[1.05fr_.95fr]">
-        <div className="max-w-2xl">
-          <span className="mb-7 inline-flex items-center gap-2 rounded-full border bg-zinc-50 px-3 py-1.5 text-sm font-semibold text-zinc-700">
-            <span className="size-2 rounded-full bg-primary" /> للمشاريع العراقية
-          </span>
-          <h1 className="text-5xl font-bold leading-[1.08] tracking-[-.045em] text-zinc-950 sm:text-6xl lg:text-7xl">
-            منتجاتك كلها.<br /><span className="text-primary">برابط طلب واحد.</span>
+      <section className="landing-hero shell">
+        <div className="landing-hero-copy">
+          <p className="landing-eyebrow"><Sparkles aria-hidden /> متجرك صار أسهل</p>
+          <h1>
+            كل منتجاتك.
+            <span>برابط واحد.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-lg leading-8 text-zinc-600">
-            متجر مرتب يتصفحه زبائنك، يضيفون للسلة، ويرسلون الطلب كامل على واتساب — بدون تحميل أي تطبيق.
+          <p className="landing-hero-lead">
+            زبائنك يتصفحون، يختارون، ويرسلون الطلب كامل على واتساب.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button size="lg" asChild><Link href="/s/um-ali-kitchen">شوف المتجر التجريبي <ArrowUpLeft /></Link></Button>
-            <Button size="lg" variant="outline" asChild><Link href="/seller/login">لوحة البائع</Link></Button>
-          </div>
-          <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-600">
-            {["عربي من الأساس", "جاهز للموبايل", "مباشرة إلى واتساب"].map((item) => (
-              <span className="flex items-center gap-2" key={item}><Check className="size-4 text-primary" />{item}</span>
-            ))}
+          <div className="landing-actions">
+            <Link href="/s/um-ali-kitchen" className="landing-primary-button">
+              جرّب المتجر <ArrowLeft aria-hidden />
+            </Link>
+            <Link href="#how" className="landing-text-link">
+              شوف شلون يشتغل
+            </Link>
           </div>
         </div>
-
-        <div className="relative mx-auto w-full max-w-lg">
-          <div className="absolute -inset-20 -z-10 bg-[radial-gradient(circle,rgba(22,131,72,.12),transparent_62%)]" />
-          <div className="rotate-[-2deg] rounded-[2rem] border border-zinc-200 bg-zinc-50 p-3 shadow-[0_40px_90px_-50px_rgba(24,24,27,.45)]">
-            <div className="rounded-[1.4rem] bg-white p-5">
-              <div className="flex items-center justify-between border-b pb-5">
-                <div><p className="text-lg font-bold">مطبخ أم علي</p><p className="text-xs text-muted-foreground">أكلات عراقية بيتوتية</p></div>
-                <div className="grid size-11 place-items-center rounded-xl bg-orange-50 text-orange-700"><Store /></div>
-              </div>
-              <div className="space-y-3 py-5">
-                {[["دولمة عراقية", "١٢,٠٠٠ د.ع"], ["قوزي لحم", "١٨,٠٠٠ د.ع"], ["كبة حامض", "٧,٠٠٠ د.ع"]].map(([name, price], index) => (
-                  <div key={name} className="flex items-center gap-3 rounded-xl border p-3">
-                    <div className={`size-14 rounded-lg ${index === 0 ? "bg-orange-100" : index === 1 ? "bg-amber-100" : "bg-rose-100"}`} />
-                    <div className="min-w-0 flex-1"><p className="font-bold">{name}</p><p className="text-sm text-muted-foreground">{price}</p></div>
-                    <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 font-bold text-white">+</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#168348] font-bold text-white"><MessageCircleMore /> اطلب عبر واتساب</div>
-            </div>
+        <div className="landing-hero-art">
+          <div className="landing-image-frame">
+            <Image
+              src="/landing/hero-products.png"
+              alt="تشكيلة منتجات عصرية معروضة بأسلوب متجر إلكتروني"
+              fill
+              priority
+              sizes="(max-width: 900px) 100vw, 58vw"
+            />
+          </div>
+          <div className="landing-float-card landing-float-order">
+            <span><ShoppingBag aria-hidden /></span>
+            <div><strong>الطلب جاهز</strong><small>ينرسل على واتساب</small></div>
+            <Check aria-hidden />
+          </div>
+          <div className="landing-float-card landing-float-products">
+            <strong>+12</strong><small>منتج مرتب</small>
           </div>
         </div>
       </section>
 
-      <section className="border-t bg-zinc-50 py-12">
-        <div className="shell">
-          <p className="mb-5 text-sm font-semibold text-muted-foreground">شوف المتاجر التجريبية الثلاثة</p>
-          <div className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
-            {demos.map(([name, slug]) => (
-              <Link key={slug} href={`/s/${slug}`} className="flex items-center justify-between bg-white p-5 font-bold transition-colors hover:bg-zinc-50">
-                {name}<ArrowUpLeft className="size-4 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
+      <div className="landing-marquee" aria-label={features.join("، ")}>
+        <div>
+          {[...features, ...features].map((feature, index) => (
+            <span key={`${feature}-${index}`}>{feature}<Sparkles aria-hidden /></span>
+          ))}
+        </div>
+      </div>
+
+      <section className="landing-showcase shell" id="store">
+        <div className="landing-showcase-image landing-reveal">
+          <Image
+            src="/landing/collection.png"
+            alt="مجموعة من منتجات متجر عصري تشمل سماعات وكاميرا وعطر"
+            fill
+            sizes="(max-width: 767px) 100vw, 55vw"
+          />
+        </div>
+        <div className="landing-showcase-copy landing-reveal">
+          <h2>مو مجرد قائمة.<br />هذا متجرك الحقيقي.</h2>
+          <p>
+            صور، أسعار، عروض وأقسام مرتبة. كل شيء واضح للزبون من أول نظرة.
+          </p>
+          <Link href="/s/um-ali-kitchen" className="landing-primary-button">
+            افتح المتجر التجريبي <ArrowLeft aria-hidden />
+          </Link>
         </div>
       </section>
+
+      <section className="landing-flow shell" id="how">
+        <div className="landing-flow-heading landing-reveal">
+          <h2>من الرابط للطلب<br />بثلاث حركات.</h2>
+        </div>
+        <div className="landing-flow-steps">
+          <article className="landing-reveal">
+            <span><Store aria-hidden /></span>
+            <h3>اعرض منتجاتك</h3>
+            <p>نزّل الصور والسعر وخلي كل منتج بمكانه.</p>
+          </article>
+          <article className="landing-reveal">
+            <span><ShoppingBag aria-hidden /></span>
+            <h3>الزبون يختار</h3>
+            <p>يضيف المنتجات للسلة بدون تحميل أي تطبيق.</p>
+          </article>
+          <article className="landing-reveal">
+            <span><MessageCircleMore aria-hidden /></span>
+            <h3>استلم الطلب</h3>
+            <p>يوصلك الطلب مرتب وكامل على واتساب.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="landing-benefit shell">
+        <div className="landing-benefit-panel landing-reveal">
+          <PackageCheck aria-hidden />
+          <p>أقل رسائل ذهاب ورجوع.<br /><strong>طلبات أوضح، وبيع أسرع.</strong></p>
+        </div>
+        <div className="landing-price landing-reveal">
+          <p>متجرك لمدة 6 أشهر</p>
+          <strong>35,000 <small>د.ع</small></strong>
+          <Link href="/seller/login">ادخل لمتجرك <ArrowLeft aria-hidden /></Link>
+        </div>
+      </section>
+
+      <footer className="landing-footer shell">
+        <div className="landing-logo"><span className="landing-logo-mark"><Store aria-hidden /></span><span>طلب لنك</span></div>
+        <p>متجر بسيط للمشاريع العراقية.</p>
+        <div>
+          <Link href="/rep/login">دخول المندوب</Link>
+          <Link href="/admin/login">الإدارة</Link>
+        </div>
+      </footer>
     </main>
   );
 }

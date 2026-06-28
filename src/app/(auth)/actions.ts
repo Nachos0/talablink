@@ -13,6 +13,7 @@ import {
   secureEqual,
 } from "@/lib/auth";
 import { adminLoginSchema, firstError, repLoginSchema, sellerLoginSchema } from "@/lib/validation";
+import { REP_TERMS_VERSION } from "@/lib/rep-terms";
 
 export type AuthState = { error?: string };
 
@@ -54,7 +55,7 @@ export async function repLogin(_: AuthState, formData: FormData): Promise<AuthSt
     return { error: "رقم الموبايل أو كلمة المرور غير صحيحة" };
   }
   await createRepSession(rep.id);
-  redirect("/rep");
+  redirect(rep.termsVersion === REP_TERMS_VERSION ? "/rep" : "/rep/terms");
 }
 
 export async function sellerLogout() {

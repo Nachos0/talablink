@@ -4,6 +4,8 @@ import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireRep } from "@/lib/auth";
+import { REP_TERMS_VERSION } from "@/lib/rep-terms";
+import { redirect } from "next/navigation";
 import {
   firstError,
   productSchema,
@@ -12,6 +14,31 @@ import {
 } from "@/lib/validation";
 
 type Result = { ok?: true; error?: string };
+
+export async function acceptRepTerms(formData: FormData) {
+  const rep = await requireRep(false);
+  if (
+    formData.get("accepted") !== "on" ||
+    formData.get("version") !== REP_TERMS_VERSION
+  ) redirect("/rep/terms");
+  await db.$transaction([
+    db.rep.update({
+      where: { id: rep.id },
+      data: { termsAcceptedAt: new Date(), termsVersion: REP_TERMS_VERSION },
+    }),
+    db.auditLog.create({
+      data: {
+        actorType: "rep",
+        actorId: rep.id,
+        action: "rep_terms_accepted",
+        targetType: "rep",
+        targetId: rep.id,
+        metadata: { version: REP_TERMS_VERSION },
+      },
+    }),
+  ]);
+  redirect("/rep");
+}
 
 const refresh = (slug?: string) => {
   revalidatePath("/rep");

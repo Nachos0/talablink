@@ -135,7 +135,7 @@ function SellerDialog({
       description: seller?.description || "",
       whatsappPhone: seller?.whatsappPhone || "",
       logoUrl: seller?.logoUrl || "",
-      primaryColor: seller?.primaryColor || "#168348",
+      primaryColor: seller?.primaryColor || "#2557d6",
       phone: seller?.phone || "",
       password: "",
       status: seller?.status === "active" ? "active" : "trial",
@@ -323,7 +323,7 @@ function SellerDialog({
             />
           </label>
           {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
               {error}
             </p>
           )}
@@ -377,7 +377,7 @@ function PasswordDialog({
         </div>
         {message && (
           <p
-            className={`rounded-xl p-3 text-sm ${message === "تم تحديث كلمة المرور" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
+            className={`rounded-xl p-3 text-sm ${message === "تم تحديث كلمة المرور" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300"}`}
           >
             {message}
           </p>
@@ -491,7 +491,7 @@ function RepDialog({ rep, trigger }: { rep?: Rep; trigger: React.ReactNode }) {
               />
             </label>
             {error && (
-              <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+              <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
                 {error}
               </p>
             )}
@@ -550,11 +550,11 @@ export function AdminDashboard({
     .reduce((sum, seller) => sum + seller.pricePaid, 0);
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
-      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+    <div className="min-h-[100dvh] bg-background">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
         <div className="shell flex h-18 items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-zinc-950 text-white">
+            <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
               <ShieldCheck className="size-5" />
             </span>
             <div>
@@ -571,7 +571,7 @@ export function AdminDashboard({
       </header>
 
       <main className="shell py-8 sm:py-10">
-        <div className="mb-8 rounded-3xl bg-zinc-950 p-6 text-white shadow-xl shadow-zinc-950/10 sm:p-8">
+        <div className="mb-8 rounded-3xl bg-[#111318] p-6 text-[#f3f5f7] shadow-xl shadow-zinc-950/10 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
               <p className="text-3xl font-bold tracking-tight sm:text-5xl">
@@ -957,7 +957,7 @@ export function AdminDashboard({
                         {rep.sellers.map((seller) => (
                           <div
                             key={seller.id}
-                            className="flex items-center gap-2 rounded-lg border bg-white p-2.5"
+                            className="flex items-center gap-2 rounded-lg border bg-card p-2.5"
                           >
                             <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                               {seller.name}

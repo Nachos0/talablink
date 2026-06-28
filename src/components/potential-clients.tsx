@@ -218,7 +218,7 @@ function LeadDialog({
             <Textarea {...form.register("notes")} />
           </div>
           {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
               {error}
             </p>
           )}
@@ -287,7 +287,7 @@ function ConvertDialog({ lead }: { lead: Lead }) {
           />
         </div>
         {error && (
-          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
             {error}
           </p>
         )}
@@ -357,7 +357,7 @@ function LeadActions({ lead }: { lead: Lead }) {
       {!["converted", "expired"].includes(lead.status) && (
         <select
           aria-label="تحديث الحالة"
-          className="h-9 rounded-lg border bg-white px-2 text-sm"
+          className="h-9 rounded-lg border bg-card px-2 text-sm"
           value={lead.status}
           onChange={async (event) => {
             await updatePotentialClientStatus(lead.id, event.target.value);

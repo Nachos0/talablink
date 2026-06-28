@@ -90,7 +90,7 @@ export function AuthForm({ role }: { role: "seller" | "admin" | "rep" }) {
           {state.error && (
             <p
               role="alert"
-              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-400/10 dark:text-red-300"
             >
               {state.error}
             </p>

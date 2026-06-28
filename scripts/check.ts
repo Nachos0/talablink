@@ -11,6 +11,7 @@ import { leadExpiry, leadInstagram } from "../src/lib/leads";
 import {
   normalizePhone,
   productSchema,
+  receiptSchema,
   sellerSchema,
   storeSchema,
 } from "../src/lib/validation";
@@ -63,6 +64,14 @@ const product = productSchema.parse({
 assert.equal(productSchema.safeParse(product).success, true);
 assert.equal(product.offerPrice, null);
 assert.equal(productSchema.safeParse({ ...product, offerPrice: 0 }).success, false);
+assert.equal(
+  receiptSchema.safeParse({
+    sellerId: "seller-1",
+    receiptImageUrl:
+      "/api/media/catalog/2026/123e4567-e89b-12d3-a456-426614174000.webp",
+  }).success,
+  true,
+);
 assert.equal(
   storeSchema.safeParse({
     name: "Test store",

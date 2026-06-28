@@ -9,7 +9,7 @@ export function GET(request: Request) {
       <div
         style={{
           alignItems: "center",
-          background: "#168348",
+          background: "#2557d6",
           display: "flex",
           height: "100%",
           justifyContent: "center",
@@ -21,7 +21,7 @@ export function GET(request: Request) {
             alignItems: "center",
             background: "white",
             borderRadius: "28%",
-            color: "#168348",
+            color: "#2557d6",
             display: "flex",
             fontSize: size * 0.42,
             fontWeight: 800,

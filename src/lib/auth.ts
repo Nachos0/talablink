@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { REP_TERMS_VERSION } from "@/lib/rep-terms";
 
 const SELLER_COOKIE = "talablink_seller";
 const ADMIN_COOKIE = "talablink_admin";
@@ -96,8 +97,9 @@ export async function getCurrentRep() {
   return repId ? db.rep.findUnique({ where: { id: repId } }) : null;
 }
 
-export async function requireRep() {
+export async function requireRep(termsRequired = true) {
   const rep = await getCurrentRep();
   if (!rep?.isActive) redirect("/rep/login");
+  if (termsRequired && rep.termsVersion !== REP_TERMS_VERSION) redirect("/rep/terms");
   return rep;
 }

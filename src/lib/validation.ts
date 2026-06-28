@@ -9,16 +9,15 @@ const webUrl = z
 const optionalUrl = z
   .union([z.literal(""), webUrl, z.null()])
   .optional();
+const mediaUrl = z.union([
+  z.string().regex(
+    /^\/api\/media\/catalog\/\d{4}\/[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/,
+    "رابط الصورة غير صحيح",
+  ),
+  webUrl,
+]);
 const optionalMediaUrl = z
-  .union([
-    z.literal(""),
-    z.string().regex(
-      /^\/api\/media\/catalog\/\d{4}\/[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/,
-      "رابط الصورة غير صحيح",
-    ),
-    webUrl,
-    z.null(),
-  ])
+  .union([z.literal(""), mediaUrl, z.null()])
   .optional();
 const optionalText = z
   .string()
@@ -134,7 +133,7 @@ export const sellerSchema = z.object({
   primaryColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .default("#16a34a"),
+    .default("#2557d6"),
   phone: iraqiPhone,
   password: z
     .string()
@@ -162,7 +161,7 @@ export const sellerSchema = z.object({
 
 export const receiptSchema = z.object({
   sellerId: z.string().min(1),
-  receiptImageUrl: z.url("رابط صورة الوصل غير صحيح"),
+  receiptImageUrl: mediaUrl,
 });
 
 export const paymentReviewSchema = z.object({

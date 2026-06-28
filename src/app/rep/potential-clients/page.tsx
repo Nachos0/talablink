@@ -21,7 +21,7 @@ export default async function PotentialClientsPage() {
     orderBy: [{ priority: "desc" }, { updatedAt: "desc" }],
   });
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
+    <div className="min-h-[100dvh] bg-background">
       <RepToolHeader
         title="العملاء المحتملين"
         description="احجز العميل قبل المراسلة وتابع كل فرصة"

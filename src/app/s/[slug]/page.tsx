@@ -27,8 +27,8 @@ export default async function CatalogPage({ params }: { params: Promise<{ slug: 
 
   if (!catalogIsAvailable(seller)) {
     return (
-      <main className="grid min-h-[100dvh] place-items-center bg-zinc-50 p-6 text-center">
-        <div><span className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-white text-zinc-400 shadow-sm"><Store className="size-8" /></span><h1 className="text-2xl font-bold">هذا الكتالوك غير متاح حالياً.</h1><p className="mt-2 text-muted-foreground">يرجى التواصل مع صاحب المتجر أو المحاولة لاحقاً</p></div>
+      <main className="grid min-h-[100dvh] place-items-center bg-background p-6 text-center">
+        <div><span className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-card text-muted-foreground shadow-sm"><Store className="size-8" /></span><h1 className="text-2xl font-bold">هذا الكتالوك غير متاح حالياً.</h1><p className="mt-2 text-muted-foreground">يرجى التواصل مع صاحب المتجر أو المحاولة لاحقاً</p></div>
       </main>
     );
   }
@@ -52,7 +52,7 @@ export default async function CatalogPage({ params }: { params: Promise<{ slug: 
         categories={seller.categories.map(({ id, name }) => ({ id, name }))}
         products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, isAvailable, isBestSeller, categoryId }) => ({ id, name, description, price, offerPrice, imageUrl: mediaUrl(imageUrl), isAvailable, isBestSeller, categoryId }))}
       />
-      <footer className="border-t bg-white py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
+      <footer className="border-t bg-card py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
     </>
   );
 }

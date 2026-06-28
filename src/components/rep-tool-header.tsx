@@ -10,7 +10,7 @@ export function RepToolHeader({
   description: string;
 }) {
   return (
-    <header className="border-b bg-white">
+    <header className="border-b bg-card">
       <div className="shell flex min-h-20 items-center gap-3 py-3">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/rep" aria-label="العودة للوحة المندوب">

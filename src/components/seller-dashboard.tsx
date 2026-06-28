@@ -149,10 +149,10 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
           </label>
           <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
           <div className="field-group"><Label>القسم</Label><select className="h-11 rounded-xl border bg-background px-3 text-sm" {...form.register("categoryId")}><option value="">بدون قسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
-          <UploadField label="صورة المنتج" value={imageUrl} onChange={value => form.setValue("imageUrl", value, { shouldValidate: true })} />
+          <UploadField label="صورة المنتج" value={imageUrl} onChange={value => form.setValue("imageUrl", value, { shouldValidate: true })} allowUrl />
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">متوفر</span><span className="text-xs text-muted-foreground">الزبون يكدر يضيفه للسلة</span></span><Switch checked={Boolean(isAvailable)} onCheckedChange={(value) => form.setValue("isAvailable", value)} /></label>
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">من الأكثر مبيعاً</span><span className="text-xs text-muted-foreground">يظهر بشريط مميز أعلى الكاتالوج</span></span><Switch checked={Boolean(isBestSeller)} onCheckedChange={(value) => form.setValue("isBestSeller", value)} /></label>
-          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</p>}
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ المنتج"}</Button></DialogFooter>
         </form>
       </DialogContent>
@@ -183,7 +183,7 @@ function CategoryDialog({ category, trigger }: { category?: Category; trigger: R
         <form onSubmit={submit} className="grid gap-4">
           <div className="field-group"><Label>اسم القسم</Label><Input {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
           <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
-          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</p>}
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ القسم"}</Button></DialogFooter>
         </form>
       </DialogContent>
@@ -208,11 +208,11 @@ function DeleteDialog({ kind, name, onDelete, trigger }: { kind: string; name: s
 
 function CardStylePreview({ style, product }: { style: "classic" | "minimal" | "horizontal"; product?: Product }) {
   const image = product?.imageUrl;
-  const media = image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center bg-zinc-100 text-zinc-300"><ImageIcon /></span>;
+  const media = image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center bg-muted text-muted-foreground/50"><ImageIcon /></span>;
   const price = formatPrice(product?.offerPrice && product.offerPrice > 0 ? product.offerPrice : product?.price ?? 15000);
-  if (style === "minimal") return <div className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="aspect-[4/3]">{media}</div><p className="px-3 py-2 text-sm font-black text-primary">{price}</p></div>;
-  if (style === "horizontal") return <div className="grid grid-cols-[5.5rem_1fr] overflow-hidden rounded-xl border bg-white shadow-sm"><div className="min-h-32">{media}</div><div className="flex min-w-0 flex-col p-2.5"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{product?.description || "وصف قصير وواضح للمنتج"}</p><p className="mt-auto text-xs font-black text-primary">{price}</p><span className="mt-1.5 rounded-lg bg-zinc-100 py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
-  return <div className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="aspect-[4/3]">{media}</div><div className="p-3"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 truncate text-[10px] text-muted-foreground">{product?.description || "وصف المنتج"}</p><p className="mt-2 text-xs font-black text-primary">{price}</p><span className="mt-2 block rounded-lg bg-zinc-100 py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
+  if (style === "minimal") return <div className="overflow-hidden rounded-xl border bg-card shadow-sm"><div className="aspect-[4/3]">{media}</div><p className="px-3 py-2 text-sm font-black text-primary">{price}</p></div>;
+  if (style === "horizontal") return <div className="grid grid-cols-[5.5rem_1fr] overflow-hidden rounded-xl border bg-card shadow-sm"><div className="min-h-32">{media}</div><div className="flex min-w-0 flex-col p-2.5"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{product?.description || "وصف قصير وواضح للمنتج"}</p><p className="mt-auto text-xs font-black text-primary">{price}</p><span className="mt-1.5 rounded-lg bg-muted py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
+  return <div className="overflow-hidden rounded-xl border bg-card shadow-sm"><div className="aspect-[4/3]">{media}</div><div className="p-3"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 truncate text-[10px] text-muted-foreground">{product?.description || "وصف المنتج"}</p><p className="mt-2 text-xs font-black text-primary">{price}</p><span className="mt-2 block rounded-lg bg-muted py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
 }
 
 function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProduct?: Product }) {
@@ -232,7 +232,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
       bannerEmoji: seller.bannerEmoji || "",
       bannerColor: seller.bannerColor || "#18181b",
       cardStyle: (seller.cardStyle === "editorial" ? "minimal" : seller.cardStyle === "compact" ? "horizontal" : seller.cardStyle) as "classic" | "minimal" | "horizontal",
-      primaryColor: seller.primaryColor || "#168348",
+      primaryColor: seller.primaryColor || "#2557d6",
       isActive: seller.isActive,
     },
   });
@@ -273,7 +273,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
             <legend className="px-2 text-sm font-bold">بانر الكاتالوج</legend>
             <div className="grid grid-cols-2 gap-2">
               {([["image", "صورة"], ["text", "نص مميز"]] as const).map(([value, label]) => (
-                <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-center text-sm font-bold transition-[border-color,background-color,transform] duration-200 active:scale-[.98] ${bannerType === value ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "bg-white hover:bg-muted/60"}`}>
+                <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-center text-sm font-bold transition-[border-color,background-color,transform] duration-200 active:scale-[.98] ${bannerType === value ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "bg-card hover:bg-muted/60"}`}>
                   <input type="radio" value={value} className="sr-only" {...form.register("bannerType")} />
                   {label}
                 </label>
@@ -292,7 +292,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
                       <button
                         type="button"
                         key={preset.text}
-                        className="rounded-xl border bg-white p-3 text-start text-sm font-bold transition-[border-color,transform] duration-200 hover:border-primary active:scale-[.98]"
+                        className="rounded-xl border bg-card p-3 text-start text-sm font-bold transition-[border-color,transform] duration-200 hover:border-primary active:scale-[.98]"
                         onClick={() => {
                           form.setValue("bannerText", preset.text);
                           form.setValue("bannerEmoji", preset.emoji);
@@ -339,7 +339,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
             </div>
           </fieldset>
           <label className="flex items-center justify-between rounded-xl border p-4"><span><span className="block font-semibold">المتجر العام مفعّل</span><span className="text-sm text-muted-foreground">عطّله حتى تظهر رسالة المتجر غير متاح</span></span><Switch checked={Boolean(isActive)} onCheckedChange={(value) => form.setValue("isActive", value)} /></label>
-          {result && <p className={`rounded-xl p-3 text-sm ${result === "تم الحفظ" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{result}</p>}
+          {result && <p className={`rounded-xl p-3 text-sm ${result === "تم الحفظ" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300"}`}>{result}</p>}
           <Button className="w-fit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ التغييرات"}</Button>
         </form>
       </CardContent>
@@ -368,7 +368,7 @@ function StoreLink({ url }: { url: string }) {
             <Button variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(`شوفوا منتجاتنا واطلبوا مباشرة:\n${url}`)}`} target="_blank" rel="noreferrer"><MessageCircleMore /> مشاركة بواتساب</a></Button>
           </div>
         </div>
-        <div className="flex items-center justify-center border-t bg-zinc-50 p-5 lg:border-s lg:border-t-0">
+        <div className="flex items-center justify-center border-t bg-background p-5 lg:border-s lg:border-t-0">
           {qr ? <div className="text-center">{/* Data URL generated in-browser; next/image is not useful here. */}<img src={qr} alt="رمز QR للكاتالوج" className="mx-auto size-32 rounded-lg" /><Button variant="ghost" size="sm" className="mt-2" asChild><a href={qr} download="talablink-qr.png"><Download /> تنزيل QR</a></Button></div> : <QrCode className="size-12 animate-pulse text-zinc-300" />}
         </div>
       </div>
@@ -386,8 +386,8 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
   ] as const;
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50">
-      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+    <div className="min-h-[100dvh] bg-background">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
         <div className="shell flex h-18 items-center justify-between">
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-white"><Store className="size-5" /></span><div><p className="font-bold leading-5">{seller.name}</p><p className="text-xs text-muted-foreground">لوحة البائع</p></div></div>
           <div className="flex items-center gap-2">
