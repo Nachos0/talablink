@@ -10,6 +10,7 @@ import {
   createAdminSession,
   createRepSession,
   createSellerSession,
+  secureEqual,
 } from "@/lib/auth";
 import { adminLoginSchema, firstError, repLoginSchema, sellerLoginSchema } from "@/lib/validation";
 
@@ -32,9 +33,13 @@ export async function adminLogin(_: AuthState, formData: FormData): Promise<Auth
   const parsed = adminLoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  const username = process.env.ADMIN_USERNAME || "";
+  const password = process.env.ADMIN_PASSWORD || "";
   if (
-    parsed.data.username !== process.env.ADMIN_USERNAME ||
-    parsed.data.password !== process.env.ADMIN_PASSWORD
+    !username ||
+    !password ||
+    !secureEqual(parsed.data.username, username) ||
+    !secureEqual(parsed.data.password, password)
   ) return { error: "اسم المستخدم أو كلمة المرور غير صحيحة" };
 
   await createAdminSession();

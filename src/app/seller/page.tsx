@@ -1,6 +1,6 @@
 import { SellerDashboard } from "@/components/seller-dashboard";
 import { requireSeller } from "@/lib/auth";
-import { appUrl } from "@/lib/utils";
+import { appUrl, mediaUrl } from "@/lib/utils";
 import { db } from "@/lib/db";
 import { effectiveSubscriptionStatus } from "@/lib/billing";
 
@@ -27,7 +27,13 @@ export default async function SellerPage() {
         slug: seller.slug,
         description: seller.description,
         whatsappPhone: seller.whatsappPhone,
-        logoUrl: seller.logoUrl,
+        logoUrl: mediaUrl(seller.logoUrl),
+        bannerUrl: mediaUrl(seller.bannerUrl),
+        bannerType: seller.bannerType,
+        bannerText: seller.bannerText,
+        bannerEmoji: seller.bannerEmoji,
+        bannerColor: seller.bannerColor,
+        cardStyle: seller.cardStyle,
         primaryColor: seller.primaryColor,
         isActive: seller.isActive,
         status: effectiveSubscriptionStatus(seller),
@@ -38,8 +44,10 @@ export default async function SellerPage() {
           name,
           description,
           price,
+          offerPrice,
           imageUrl,
           isAvailable,
+          isBestSeller,
           sortOrder,
           categoryId,
           category,
@@ -48,8 +56,10 @@ export default async function SellerPage() {
           name,
           description,
           price,
-          imageUrl,
+          offerPrice,
+          imageUrl: mediaUrl(imageUrl),
           isAvailable,
+          isBestSeller,
           sortOrder,
           categoryId,
           category,

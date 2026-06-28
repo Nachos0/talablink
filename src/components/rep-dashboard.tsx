@@ -71,8 +71,10 @@ type Product = {
   name: string;
   description: string | null;
   price: number;
+  offerPrice: number | null;
   imageUrl: string | null;
   isAvailable: boolean;
+  isBestSeller: boolean;
   sortOrder: number;
   categoryId: string | null;
 };
@@ -88,7 +90,6 @@ type Seller = {
   isActive: boolean;
   subscriptionStatus: "trial" | "active" | "expired" | "suspended";
   paymentStatus: "unpaid" | "receipt_uploaded" | "verified" | "rejected";
-  setupStatus: "pending" | "in_progress" | "completed" | "quality_approved";
   selectedPlan: "launch_3_months" | "six_months" | "renewal_6_months";
   pricePaid: number;
   receiptImageUrl: string | null;
@@ -109,12 +110,9 @@ const statusText: Record<string, string> = {
   receipt_uploaded: "بانتظار التحقق",
   verified: "موثّق",
   rejected: "مرفوض",
-  pending: "بانتظار البدء",
-  in_progress: "قيد التجهيز",
-  completed: "مكتمل",
-  quality_approved: "معتمد",
-  trial: "تجريبي",
-  active: "فعّال",
+  pending: "معلّقة",
+  trial: "ديمو 3 أيام",
+  active: "فعّال 6 أشهر",
   expired: "منتهي",
   suspended: "موقوف",
   approved: "مستحقة",
@@ -123,7 +121,6 @@ const statusText: Record<string, string> = {
 const badge = (status: string): "success" | "destructive" | "warning" =>
   status === "verified" ||
   status === "active" ||
-  status === "quality_approved" ||
   status === "paid"
     ? "success"
     : status === "rejected" || status === "expired" || status === "suspended"
@@ -345,10 +342,12 @@ function ProductsDialog({ seller }: { seller: Seller }) {
       name: editing?.name || "",
       description: editing?.description || "",
       price: editing?.price ?? 0,
+      offerPrice: editing?.offerPrice && editing.offerPrice > 0 ? editing.offerPrice : "",
       imageUrl: editing?.imageUrl || "",
-      categoryId: "",
+      categoryId: editing?.categoryId || "",
       sortOrder: editing?.sortOrder ?? 0,
       isAvailable: editing?.isAvailable ?? true,
+      isBestSeller: editing?.isBestSeller ?? false,
     },
   });
   const image = useWatch({ control: form.control, name: "imageUrl" });
@@ -504,11 +503,11 @@ export function RepDashboard({
     ["دفعة هذا الأسبوع", formatPrice(unpaidCommission)],
   ];
   const quickLinks = [
-    ["/rep/potential-clients", UserPlus, "أضف عميل محتمل", "احجز فرصة جديدة"],
-    ["/rep/potential-clients", Target, "عملائي المحتملون", "تابع الفرص"],
-    ["/rep/messages", MessageSquareText, "الرسائل", "انسخ وعدّل"],
-    ["/rep/rules", BookOpen, "القواعد", "اعرف حقوقك"],
-    ["/rep/training", GraduationCap, "طريقة البيع", "خطوات عملية"],
+    ["/rep/potential-clients", UserPlus, "أضف عميل محتمل", "متوقف مؤقتاً", true],
+    ["/rep/potential-clients", Target, "عملائي المحتملون", "متوقف مؤقتاً", true],
+    ["/rep/messages", MessageSquareText, "الرسائل", "انسخ وعدّل", false],
+    ["/rep/rules", BookOpen, "القواعد", "اعرف حقوقك", false],
+    ["/rep/training", GraduationCap, "طريقة البيع", "خطوات عملية", false],
   ] as const;
   const sellerActions = (seller: Seller) => (
     <div className="flex flex-wrap gap-2">
@@ -612,9 +611,9 @@ export function RepDashboard({
           </div>
         </div>
         <div className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {quickLinks.map(([href, Icon, title, text]) => (
-            <Link key={title} href={href}>
-              <Card className="h-full transition-[transform,box-shadow] active:scale-[.98] hover:-translate-y-0.5 hover:shadow-md">
+          {quickLinks.map(([href, Icon, title, text, disabled]) => {
+            const content = (
+              <Card className={`h-full ${disabled ? "cursor-not-allowed opacity-50" : "transition-[transform,box-shadow] active:scale-[.98] hover:-translate-y-0.5 hover:shadow-md"}`}>
                 <CardContent className="p-4">
                   <span className="mb-3 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                     <Icon />
@@ -623,8 +622,11 @@ export function RepDashboard({
                   <p className="text-xs text-muted-foreground">{text}</p>
                 </CardContent>
               </Card>
-            </Link>
-          ))}
+            );
+            return disabled
+              ? <div key={title} aria-disabled="true" title="متوقف مؤقتاً">{content}</div>
+              : <Link key={title} href={href}>{content}</Link>;
+          })}
         </div>
         <div className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map(([label, value]) => (
@@ -688,7 +690,6 @@ export function RepDashboard({
                       </Badge>
                     </div>
                     <div className="my-4 grid grid-cols-2 gap-2 rounded-xl bg-muted p-3 text-sm">
-                      <span>التجهيز: {statusText[seller.setupStatus]}</span>
                       <span>
                         الاشتراك: {statusText[seller.subscriptionStatus]}
                       </span>
@@ -712,7 +713,6 @@ export function RepDashboard({
                       <TableHead>العميل</TableHead>
                       <TableHead>المعلومات</TableHead>
                       <TableHead>الدفع</TableHead>
-                      <TableHead>التجهيز</TableHead>
                       <TableHead>الاشتراك</TableHead>
                       <TableHead>الخطة والمبلغ</TableHead>
                       <TableHead>العمولة</TableHead>
@@ -756,17 +756,14 @@ export function RepDashboard({
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={badge(seller.setupStatus)}>
-                            {statusText[seller.setupStatus]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
                           <Badge variant={badge(seller.subscriptionStatus)}>
                             {statusText[seller.subscriptionStatus]}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <p className="whitespace-nowrap">٦ أشهر</p>
+                          <p className="whitespace-nowrap">
+                            {seller.subscriptionStatus === "trial" ? "3 أيام" : "6 أشهر"}
+                          </p>
                           <strong>{formatPrice(seller.pricePaid)}</strong>
                         </TableCell>
                         <TableCell>

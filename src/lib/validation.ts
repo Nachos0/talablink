@@ -1,7 +1,24 @@
 import { z } from "zod";
 
+const webUrl = z
+  .url("الرابط غير صحيح")
+  .refine(
+    (value) => ["http:", "https:"].includes(new URL(value).protocol),
+    "استخدم رابط HTTP أو HTTPS",
+  );
 const optionalUrl = z
-  .union([z.literal(""), z.url("الرابط غير صحيح"), z.null()])
+  .union([z.literal(""), webUrl, z.null()])
+  .optional();
+const optionalMediaUrl = z
+  .union([
+    z.literal(""),
+    z.string().regex(
+      /^\/api\/media\/catalog\/\d{4}\/[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/,
+      "رابط الصورة غير صحيح",
+    ),
+    webUrl,
+    z.null(),
+  ])
   .optional();
 const optionalText = z
   .string()
@@ -32,7 +49,7 @@ const iraqiPhone = z
 
 export const sellerLoginSchema = z.object({
   phone: iraqiPhone,
-  password: z.string().min(6, "كلمة المرور لازم تكون 6 أحرف على الأقل"),
+  password: z.string().min(8, "كلمة المرور لازم تكون 8 أحرف على الأقل"),
 });
 
 export const adminLoginSchema = z.object({
@@ -65,11 +82,19 @@ export const productSchema = z.object({
   name: z.string().trim().min(2, "اسم المنتج مطلوب").max(80),
   description: optionalText,
   price: z.coerce.number().int().min(0, "السعر ما يصير سالب"),
-  imageUrl: optionalUrl.transform((value) => value || null),
+  offerPrice: z
+    .union([z.literal(""), z.null(), z.coerce.number().int().positive()])
+    .optional()
+    .transform((value) => value === "" || value == null ? null : value),
+  imageUrl: optionalMediaUrl.transform((value) => value || null),
   categoryId: optionalText,
   sortOrder: z.coerce.number().int().min(0).default(0),
   isAvailable: z.coerce.boolean().default(false),
-});
+  isBestSeller: z.coerce.boolean().default(false),
+}).refine(
+  ({ offerPrice, price }) => offerPrice == null || offerPrice < price,
+  { path: ["offerPrice"], message: "سعر العرض لازم يكون أقل من السعر الأصلي" },
+);
 
 export const categorySchema = z.object({
   id: z.string().optional(),
@@ -81,7 +106,13 @@ export const storeSchema = z.object({
   name: z.string().trim().min(2, "اسم المتجر مطلوب").max(80),
   description: optionalText,
   whatsappPhone: iraqiPhone,
-  logoUrl: optionalUrl.transform((value) => value || null),
+  logoUrl: optionalMediaUrl.transform((value) => value || null),
+  bannerUrl: optionalMediaUrl.transform((value) => value || null),
+  bannerType: z.enum(["image", "text"]),
+  bannerText: z.string().trim().max(100).nullish().transform((value) => value || null),
+  bannerEmoji: z.string().trim().max(8).nullish().transform((value) => value || null),
+  bannerColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "اختار لون صحيح"),
+  cardStyle: z.enum(["classic", "minimal", "horizontal"]),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "اختار لون صحيح"),
   isActive: z.coerce.boolean().default(false),
 });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { hash } from "bcryptjs";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { subscriptionEnd } from "@/lib/billing";
 import { convertLeadSchema, firstError } from "@/lib/validation";
 
 type Result = { ok?: true; error?: string };
@@ -88,6 +89,7 @@ export async function convertPotentialClientAsAdmin(
       });
       if (!lead || lead.status === "converted")
         throw new Error("العميل غير موجود");
+      const now = new Date();
       const seller = await tx.seller.create({
         data: {
           name: lead.businessName,
@@ -101,8 +103,14 @@ export async function convertPotentialClientAsAdmin(
           clientNotes: lead.notes,
           repId: lead.repId,
           selectedPlan: "six_months",
-          pricePaid: 35000,
-          isActive: false,
+          pricePaid: 0,
+          status: "trial",
+          subscriptionStatus: "trial",
+          paymentStatus: "verified",
+          paymentVerifiedAt: now,
+          subscriptionStartsAt: now,
+          subscriptionEndsAt: subscriptionEnd(now, "trial"),
+          isActive: true,
         },
       });
       await tx.potentialClient.update({

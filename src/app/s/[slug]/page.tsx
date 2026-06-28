@@ -4,6 +4,7 @@ import { Store } from "lucide-react";
 import { Catalog } from "@/components/catalog";
 import { db } from "@/lib/db";
 import { catalogIsAvailable } from "@/lib/billing";
+import { mediaUrl } from "@/lib/utils";
 
 export const revalidate = 60;
 
@@ -35,9 +36,21 @@ export default async function CatalogPage({ params }: { params: Promise<{ slug: 
   return (
     <>
       <Catalog
-        seller={{ name: seller.name, description: seller.description, whatsappPhone: seller.whatsappPhone, logoUrl: seller.logoUrl, primaryColor: seller.primaryColor }}
+        seller={{
+          name: seller.name,
+          description: seller.description,
+          whatsappPhone: seller.whatsappPhone,
+          logoUrl: mediaUrl(seller.logoUrl),
+          bannerUrl: mediaUrl(seller.bannerUrl),
+          bannerType: seller.bannerType,
+          bannerText: seller.bannerText,
+          bannerEmoji: seller.bannerEmoji,
+          bannerColor: seller.bannerColor,
+          cardStyle: seller.cardStyle,
+          primaryColor: seller.primaryColor,
+        }}
         categories={seller.categories.map(({ id, name }) => ({ id, name }))}
-        products={seller.products.map(({ id, name, description, price, imageUrl, isAvailable, categoryId }) => ({ id, name, description, price, imageUrl, isAvailable, categoryId }))}
+        products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, isAvailable, isBestSeller, categoryId }) => ({ id, name, description, price, offerPrice, imageUrl: mediaUrl(imageUrl), isAvailable, isBestSeller, categoryId }))}
       />
       <footer className="border-t bg-white py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
     </>

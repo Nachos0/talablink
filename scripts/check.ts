@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   catalogIsAvailable,
+  DEMO_DAYS,
+  effectiveSubscriptionStatus,
   SUBSCRIPTION_MONTHS,
   SUBSCRIPTION_PRICE,
   subscriptionEnd,
@@ -10,10 +12,26 @@ import {
   normalizePhone,
   productSchema,
   sellerSchema,
+  storeSchema,
 } from "../src/lib/validation";
+import { pooledDatabaseUrl, runtimeDatabaseUrl } from "../src/lib/db";
+import { secureEqual } from "../src/lib/auth";
+import { contrastText, mediaUrl } from "../src/lib/utils";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
+const pooled = new URL(pooledDatabaseUrl("postgresql://user:pass@pooler.example.com:6543/postgres")!);
+assert.equal(pooled.searchParams.get("pgbouncer"), "true");
+assert.equal(pooled.searchParams.get("connection_limit"), "1");
+assert.equal(runtimeDatabaseUrl(false, "postgresql://direct", "postgresql://pooled"), "postgresql://direct");
+assert.equal(secureEqual("same", "same"), true);
+assert.equal(secureEqual("same", "different"), false);
+assert.equal(
+  mediaUrl("http://localhost:3000/api/media/catalog/2026/test.webp"),
+  "/api/media/catalog/2026/test.webp",
+);
+assert.equal(contrastText("#ffffff"), "#18181b");
+assert.equal(contrastText("#000000"), "#ffffff");
 assert.equal(
   leadInstagram(null, "https://www.instagram.com/My.Store/"),
   "my.store",
@@ -43,6 +61,24 @@ const product = productSchema.parse({
   isAvailable: true,
 });
 assert.equal(productSchema.safeParse(product).success, true);
+assert.equal(product.offerPrice, null);
+assert.equal(productSchema.safeParse({ ...product, offerPrice: 0 }).success, false);
+assert.equal(
+  storeSchema.safeParse({
+    name: "Test store",
+    whatsappPhone: "07701234567",
+    logoUrl: "",
+    bannerUrl: "",
+    bannerType: "text",
+    bannerText: "هلا بيكم",
+    bannerEmoji: "👋",
+    bannerColor: "#0f766e",
+    cardStyle: "classic",
+    primaryColor: "#168348",
+    isActive: true,
+  }).success,
+  true,
+);
 
 const seller = sellerSchema.parse({
   name: "Test store",
@@ -62,9 +98,14 @@ assert.equal(sellerSchema.safeParse(seller).success, true);
 
 assert.equal(SUBSCRIPTION_PRICE, 35000);
 assert.equal(SUBSCRIPTION_MONTHS, 6);
+assert.equal(DEMO_DAYS, 3);
 assert.equal(
   subscriptionEnd(new Date("2026-01-15T00:00:00Z")).toISOString(),
   "2026-07-15T00:00:00.000Z",
+);
+assert.equal(
+  subscriptionEnd(new Date("2026-01-15T00:00:00Z"), "trial").toISOString(),
+  "2026-01-18T00:00:00.000Z",
 );
 assert.equal(
   catalogIsAvailable({
@@ -72,10 +113,16 @@ assert.equal(
     publicAccessOverride: false,
     paymentStatus: "verified",
     subscriptionStatus: "active",
-    setupStatus: "completed",
     subscriptionEndsAt: new Date(Date.now() + 60_000),
   }),
   true,
+);
+assert.equal(
+  effectiveSubscriptionStatus({
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: new Date(Date.now() - 60_000),
+  }),
+  "expired",
 );
 assert.equal(
   catalogIsAvailable({
@@ -83,7 +130,6 @@ assert.equal(
     publicAccessOverride: false,
     paymentStatus: "unpaid",
     subscriptionStatus: "active",
-    setupStatus: "quality_approved",
     subscriptionEndsAt: new Date(Date.now() + 60_000),
   }),
   false,
@@ -94,10 +140,19 @@ assert.equal(
     publicAccessOverride: false,
     paymentStatus: "verified",
     subscriptionStatus: "active",
-    setupStatus: "quality_approved",
     subscriptionEndsAt: new Date(Date.now() - 60_000),
   }),
   false,
+);
+assert.equal(
+  catalogIsAvailable({
+    isActive: true,
+    publicAccessOverride: false,
+    paymentStatus: "verified",
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: new Date(Date.now() + 60_000),
+  }),
+  true,
 );
 
 console.log("Core validation checks passed.");

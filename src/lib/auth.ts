@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -8,9 +8,21 @@ const ADMIN_COOKIE = "talablink_admin";
 const REP_COOKIE = "talablink_rep";
 const maxAge = 60 * 60 * 24 * 30;
 
-const secret = () => process.env.SESSION_SECRET || "development-only-secret";
+const secret = () => {
+  const value = process.env.SESSION_SECRET;
+  if (process.env.NODE_ENV === "production" && (!value || value.length < 32)) {
+    throw new Error("SESSION_SECRET must be at least 32 characters in production");
+  }
+  return value || "development-only-secret";
+};
 const sign = (value: string) => createHmac("sha256", secret()).update(value).digest("base64url");
 const token = (value: string) => `${Buffer.from(value).toString("base64url")}.${sign(value)}`;
+
+export const secureEqual = (left: string, right: string) =>
+  timingSafeEqual(
+    createHash("sha256").update(left).digest(),
+    createHash("sha256").update(right).digest(),
+  );
 
 function verify(value?: string) {
   if (!value) return null;

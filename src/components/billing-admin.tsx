@@ -16,7 +16,6 @@ import {
   payAllWeeklyCommissions,
   payWeeklyCommissions,
   reviewPayment,
-  setSetupStatus,
   setSubscriptionStatus,
   toggleSeller,
   updateCommissionStatus,
@@ -58,7 +57,6 @@ export type BillingSeller = {
   selectedPlan: "launch_3_months" | "six_months" | "renewal_6_months";
   pricePaid: number;
   paymentStatus: "unpaid" | "receipt_uploaded" | "verified" | "rejected";
-  setupStatus: "pending" | "in_progress" | "completed" | "quality_approved";
   subscriptionStatus: "trial" | "active" | "expired" | "suspended";
   subscriptionEndsAt: string | null;
   receiptImageUrl: string | null;
@@ -78,11 +76,8 @@ const labels: Record<string, string> = {
   verified: "موثّق",
   rejected: "مرفوض",
   pending: "معلّق",
-  in_progress: "قيد التجهيز",
-  completed: "مكتمل",
-  quality_approved: "جودة معتمدة",
-  trial: "تجريبي",
-  active: "فعّال",
+  trial: "ديمو 3 أيام",
+  active: "فعّال 6 أشهر",
   expired: "منتهي",
   suspended: "موقوف",
   approved: "معتمدة",
@@ -224,13 +219,17 @@ function SubscriptionDialog({
         <DialogHeader>
           <DialogTitle>اشتراك {seller.name}</DialogTitle>
           <DialogDescription>
-            الاشتراك ثابت: ٣٥٬٠٠٠ د.ع لمدة ٦ أشهر. يمكنك تعديل تاريخ النهاية أو
-            تجاوز شروط التفعيل.
+            اختر ديمو 3 أيام أو اشتراكاً فعّالاً لمدة 6 أشهر، ويمكنك تعديل
+            تاريخ النهاية أو تجاوز شروط التفعيل.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-between rounded-xl border bg-emerald-50/60 px-4 py-3">
-          <span className="font-semibold">٦ أشهر</span>
-          <strong className="text-primary">٣٥٬٠٠٠ د.ع</strong>
+          <span className="font-semibold">
+            {seller.subscriptionStatus === "trial" ? "ديمو 3 أيام" : "فعّال 6 أشهر"}
+          </span>
+          <strong className="text-primary">
+            {seller.subscriptionStatus === "trial" ? "مجاناً" : "٣٥٬٠٠٠ د.ع"}
+          </strong>
         </div>
         <div className="field-group">
           <Label>نهاية الاشتراك</Label>
@@ -460,7 +459,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               onChange={(e) => setSubscription(e.target.value)}
             >
               <option value="all">كل الاشتراكات</option>
-              {["trial", "active", "expired", "suspended"].map((value) => (
+              {["trial", "active"].map((value) => (
                 <option key={value} value={value}>
                   {labels[value]}
                 </option>
@@ -474,7 +473,6 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               <TableRow>
                 <TableHead>العميل / المندوب</TableHead>
                 <TableHead>الدفع</TableHead>
-                <TableHead>التجهيز</TableHead>
                 <TableHead>الاشتراك</TableHead>
                 <TableHead>الخطة</TableHead>
                 <TableHead>العمولة</TableHead>
@@ -508,40 +506,21 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                   <TableCell>
                     <select
                       className="rounded-lg border bg-white p-2 text-xs"
-                      value={seller.setupStatus}
-                      onChange={async (e) => {
-                        await setSetupStatus(
-                          seller.id,
-                          e.target.value as BillingSeller["setupStatus"],
-                        );
-                        router.refresh();
-                      }}
-                    >
-                      {[
-                        "pending",
-                        "in_progress",
-                        "completed",
-                        "quality_approved",
-                      ].map((value) => (
-                        <option key={value} value={value}>
-                          {labels[value]}
-                        </option>
-                      ))}
-                    </select>
-                  </TableCell>
-                  <TableCell>
-                    <select
-                      className="rounded-lg border bg-white p-2 text-xs"
                       value={seller.subscriptionStatus}
                       onChange={async (e) => {
                         await setSubscriptionStatus(
                           seller.id,
-                          e.target.value as BillingSeller["subscriptionStatus"],
+                          e.target.value as "trial" | "active",
                         );
                         router.refresh();
                       }}
                     >
-                      {["trial", "active", "expired", "suspended"].map(
+                      {!["trial", "active"].includes(seller.subscriptionStatus) && (
+                        <option value={seller.subscriptionStatus} disabled>
+                          {labels[seller.subscriptionStatus]}
+                        </option>
+                      )}
+                      {["trial", "active"].map(
                         (value) => (
                           <option key={value} value={value}>
                             {labels[value]}
@@ -558,7 +537,9 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="text-xs">٦ أشهر</p>
+                    <p className="text-xs">
+                      {seller.subscriptionStatus === "trial" ? "3 أيام" : "6 أشهر"}
+                    </p>
                     <strong>{formatPrice(seller.pricePaid)}</strong>
                   </TableCell>
                   <TableCell>

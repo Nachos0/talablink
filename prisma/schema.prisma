@@ -80,6 +80,12 @@ model Seller {
   description            String?
   whatsappPhone          String
   logoUrl                String?
+  bannerUrl              String?
+  bannerType             String             @default("image")
+  bannerText             String?
+  bannerEmoji            String?
+  bannerColor            String             @default("#18181b")
+  cardStyle              String             @default("classic")
   primaryColor           String?
   phone                  String             @unique
   passwordHash           String
@@ -244,8 +250,10 @@ model Product {
   name        String
   description String?
   price       Int
+  offerPrice  Int?
   imageUrl    String?
   isAvailable Boolean   @default(true)
+  isBestSeller Boolean  @default(false)
   sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

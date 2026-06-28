@@ -30,23 +30,43 @@ export async function saveSeller(input: unknown): Promise<AdminActionResult> {
   if (!id && !password) return { error: "كلمة المرور مطلوبة للبائع الجديد" };
   try {
     if (id) {
+      const current = await db.seller.findUniqueOrThrow({ where: { id } });
+      const subscriptionChanged = current.subscriptionStatus !== data.status;
+      const now = new Date();
       await db.seller.update({
         where: { id },
         data: {
           ...data,
           selectedPlan: "six_months",
-          pricePaid: 35000,
+          subscriptionStatus: data.status,
+          ...(subscriptionChanged && ["trial", "active"].includes(data.status)
+            ? {
+                pricePaid: data.status === "trial" ? 0 : 35000,
+                subscriptionStartsAt: now,
+                subscriptionEndsAt: subscriptionEnd(
+                  now,
+                  data.status as "trial" | "active",
+                ),
+              }
+            : {}),
           ...(password ? { passwordHash: await hash(password, 10) } : {}),
         },
       });
     } else {
+      const now = new Date();
+      const status = data.status === "active" ? "active" : "trial";
       const seller = await db.seller.create({
         data: {
           ...data,
           selectedPlan: "six_months",
-          pricePaid: 35000,
-          status: "trial",
-          subscriptionStatus: "trial",
+          pricePaid: status === "trial" ? 0 : 35000,
+          status,
+          subscriptionStatus: status,
+          paymentStatus: "verified",
+          paymentVerifiedAt: now,
+          subscriptionStartsAt: now,
+          subscriptionEndsAt: subscriptionEnd(now, status),
+          receiptImageUrl: null,
           passwordHash: await hash(password!, 10),
         },
       });
@@ -187,31 +207,6 @@ export async function reviewPayment(
   return { ok: true };
 }
 
-export async function setSetupStatus(
-  sellerId: string,
-  status: "pending" | "in_progress" | "completed" | "quality_approved",
-): Promise<AdminActionResult> {
-  await requireAdmin();
-  const seller = await db.seller.update({
-    where: { id: sellerId },
-    data: {
-      setupStatus: status,
-      qualityApprovedAt: status === "quality_approved" ? new Date() : null,
-    },
-  });
-  if (status === "quality_approved")
-    await db.auditLog.create({
-      data: {
-        actorType: "admin",
-        action: "store_quality_approved",
-        targetType: "seller",
-        targetId: sellerId,
-      },
-    });
-  refresh(seller.slug);
-  return { ok: true };
-}
-
 export async function updateSubscription(
   input: unknown,
 ): Promise<AdminActionResult> {
@@ -221,8 +216,6 @@ export async function updateSubscription(
   const seller = await db.seller.update({
     where: { id: parsed.data.sellerId },
     data: {
-      selectedPlan: "six_months",
-      pricePaid: 35000,
       subscriptionEndsAt: parsed.data.subscriptionEndsAt
         ? new Date(parsed.data.subscriptionEndsAt)
         : undefined,
@@ -235,7 +228,7 @@ export async function updateSubscription(
       action: "subscription_extended",
       targetType: "seller",
       targetId: seller.id,
-      metadata: { plan: "six_months", price: 35000 },
+      metadata: { endsAt: seller.subscriptionEndsAt },
     },
   });
   refresh(seller.slug);
@@ -244,14 +237,20 @@ export async function updateSubscription(
 
 export async function setSubscriptionStatus(
   sellerId: string,
-  status: "trial" | "active" | "expired" | "suspended",
+  status: "trial" | "active",
 ): Promise<AdminActionResult> {
   await requireAdmin();
+  const now = new Date();
   const seller = await db.seller.update({
     where: { id: sellerId },
     data: {
       subscriptionStatus: status,
-      status: status === "suspended" ? "expired" : status,
+      status,
+      paymentStatus: "verified",
+      paymentVerifiedAt: now,
+      pricePaid: status === "trial" ? 0 : 35000,
+      subscriptionStartsAt: now,
+      subscriptionEndsAt: subscriptionEnd(now, status),
     },
   });
   refresh(seller.slug);

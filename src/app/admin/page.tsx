@@ -92,7 +92,6 @@ export default async function AdminPage() {
         selectedPlan: seller.selectedPlan,
         pricePaid: seller.pricePaid,
         paymentStatus: seller.paymentStatus,
-        setupStatus: seller.setupStatus,
         subscriptionStatus: effectiveSubscriptionStatus(seller),
         subscriptionEndsAt: seller.subscriptionEndsAt?.toISOString() || null,
         receiptImageUrl: seller.receiptImageUrl,

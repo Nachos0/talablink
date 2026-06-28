@@ -1,0 +1,27 @@
+
+> 3days_only@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.9 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.10.176:3000
+- Environments: .env
+✓ Ready in 583ms
+Creating turbopack project {
+  dir: 'C:\\Users\\Administrator\\Projects\\3days_only',
+  testMode: true
+}
+
+ GET /rep/login 200 in 1550ms (next.js: 1037ms, application-code: 513ms)
+ GET /seller/login 200 in 1599ms (next.js: 1222ms, application-code: 377ms)
+ GET /admin/login 200 in 1564ms (next.js: 1258ms, application-code: 306ms)
+ GET / 200 in 1590ms (next.js: 629ms, application-code: 961ms)
+ GET /manifest.webmanifest 200 in 114ms (next.js: 95ms, application-code: 19ms)
+ GET /manifest.webmanifest 200 in 15ms (next.js: 8ms, application-code: 8ms)
+ GET /manifest.webmanifest 200 in 17ms (next.js: 11ms, application-code: 7ms)
+ GET /manifest.webmanifest 200 in 19ms (next.js: 14ms, application-code: 5ms)
+ GET /s/dar-baghdad 200 in 8.1s (next.js: 1779ms, application-code: 6.3s)
+ GET /s/um-ali-kitchen 200 in 8.1s (next.js: 1764ms, application-code: 6.3s)
+ GET /s/dar-baghdad 200 in 9.4s (next.js: 16ms, application-code: 9.4s)
+ GET /s/dar-baghdad 200 in 3.7s (next.js: 17ms, application-code: 3.7s)
+[?25h

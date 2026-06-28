@@ -31,7 +31,7 @@ import {
 import { sellerLogout } from "@/app/(auth)/actions";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct, toggleProduct, updateStore } from "@/app/seller/actions";
 import { categorySchema, productSchema, storeSchema, type CategoryInput, type CategoryOutput, type ProductInput, type ProductOutput, type StoreInput, type StoreOutput } from "@/lib/validation";
-import { formatPrice } from "@/lib/utils";
+import { contrastText, formatPrice } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,8 +51,10 @@ type Product = {
   name: string;
   description: string | null;
   price: number;
+  offerPrice: number | null;
   imageUrl: string | null;
   isAvailable: boolean;
+  isBestSeller: boolean;
   sortOrder: number;
   categoryId: string | null;
   category: { name: string } | null;
@@ -63,6 +65,12 @@ type SellerData = {
   description: string | null;
   whatsappPhone: string;
   logoUrl: string | null;
+  bannerUrl: string | null;
+  bannerType: string;
+  bannerText: string | null;
+  bannerEmoji: string | null;
+  bannerColor: string;
+  cardStyle: string;
   primaryColor: string | null;
   isActive: boolean;
   status: "trial" | "active" | "expired" | "suspended";
@@ -79,6 +87,7 @@ function EmptyState({ icon: Icon, title, text, action }: { icon: typeof Package;
 function ProductDialog({ product, categories, trigger }: { product?: Product; categories: Category[]; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [offerEnabled, setOfferEnabled] = useState(Boolean(product?.offerPrice && product.offerPrice > 0));
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const form = useForm<ProductInput, unknown, ProductOutput>({
@@ -88,37 +97,61 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
       name: product?.name || "",
       description: product?.description || "",
       price: product?.price ?? 0,
+      offerPrice: product?.offerPrice && product.offerPrice > 0 ? product.offerPrice : "",
       imageUrl: product?.imageUrl || "",
       categoryId: product?.categoryId || "",
       sortOrder: product?.sortOrder ?? 0,
       isAvailable: product?.isAvailable ?? true,
+      isBestSeller: product?.isBestSeller ?? false,
     },
   });
   const isAvailable = useWatch({ control: form.control, name: "isAvailable" });
+  const isBestSeller = useWatch({ control: form.control, name: "isBestSeller" });
   const imageUrl = useWatch({ control: form.control, name: "imageUrl" });
 
   const submit = form.handleSubmit((values) => startTransition(async () => {
-    const result = await saveProduct(values);
+    const result = await saveProduct({
+      ...values,
+      offerPrice: offerEnabled ? values.offerPrice : null,
+    });
     if (result.error) return setError(result.error);
     setOpen(false);
     router.refresh();
   }));
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setOfferEnabled(Boolean(product?.offerPrice && product.offerPrice > 0));
+      }}
+    >
       <span className="contents" onClick={() => setOpen(true)}>{trigger}</span>
       <DialogContent>
         <DialogHeader><DialogTitle>{product ? "تعديل المنتج" : "إضافة منتج"}</DialogTitle><DialogDescription>خلّي المعلومات مختصرة وواضحة لزبائن الموبايل.</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
           <div className="field-group"><Label htmlFor={`product-name-${product?.id || "new"}`}>اسم المنتج</Label><Input id={`product-name-${product?.id || "new"}`} {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
           <div className="field-group"><Label>الوصف</Label><Textarea placeholder="وصف مختصر اختياري" {...form.register("description")} /></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="field-group"><Label>السعر (د.ع)</Label><Input type="number" min="0" dir="ltr" {...form.register("price")} /><FieldError message={form.formState.errors.price?.message} /></div>
-            <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
-          </div>
+          <div className="field-group"><Label>السعر (د.ع)</Label><Input type="number" min="0" dir="ltr" {...form.register("price")} /><FieldError message={form.formState.errors.price?.message} /></div>
+          <label className="rounded-xl border p-3.5">
+            <span className="flex items-center justify-between">
+              <span><span className="block text-sm font-semibold">عرض خاص</span><span className="text-xs text-muted-foreground">مطفّي افتراضياً، فعّله فقط عند وجود خصم</span></span>
+              <Switch
+                checked={offerEnabled}
+                onCheckedChange={(enabled) => {
+                  setOfferEnabled(enabled);
+                  if (!enabled) form.setValue("offerPrice", "");
+                }}
+              />
+            </span>
+            {offerEnabled && <span className="mt-3 block"><Label>سعر العرض</Label><Input className="mt-2" type="number" min="1" dir="ltr" placeholder="مثلاً ١٠٠٠٠" {...form.register("offerPrice")} /><FieldError message={form.formState.errors.offerPrice?.message} /></span>}
+          </label>
+          <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
           <div className="field-group"><Label>القسم</Label><select className="h-11 rounded-xl border bg-background px-3 text-sm" {...form.register("categoryId")}><option value="">بدون قسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
           <UploadField label="صورة المنتج" value={imageUrl} onChange={value => form.setValue("imageUrl", value, { shouldValidate: true })} />
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">متوفر</span><span className="text-xs text-muted-foreground">الزبون يكدر يضيفه للسلة</span></span><Switch checked={Boolean(isAvailable)} onCheckedChange={(value) => form.setValue("isAvailable", value)} /></label>
+          <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">من الأكثر مبيعاً</span><span className="text-xs text-muted-foreground">يظهر بشريط مميز أعلى الكاتالوج</span></span><Switch checked={Boolean(isBestSeller)} onCheckedChange={(value) => form.setValue("isBestSeller", value)} /></label>
           {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ المنتج"}</Button></DialogFooter>
         </form>
@@ -173,7 +206,16 @@ function DeleteDialog({ kind, name, onDelete, trigger }: { kind: string; name: s
   );
 }
 
-function StoreForm({ seller }: { seller: SellerData }) {
+function CardStylePreview({ style, product }: { style: "classic" | "minimal" | "horizontal"; product?: Product }) {
+  const image = product?.imageUrl;
+  const media = image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center bg-zinc-100 text-zinc-300"><ImageIcon /></span>;
+  const price = formatPrice(product?.offerPrice && product.offerPrice > 0 ? product.offerPrice : product?.price ?? 15000);
+  if (style === "minimal") return <div className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="aspect-[4/3]">{media}</div><p className="px-3 py-2 text-sm font-black text-primary">{price}</p></div>;
+  if (style === "horizontal") return <div className="grid grid-cols-[5.5rem_1fr] overflow-hidden rounded-xl border bg-white shadow-sm"><div className="min-h-32">{media}</div><div className="flex min-w-0 flex-col p-2.5"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{product?.description || "وصف قصير وواضح للمنتج"}</p><p className="mt-auto text-xs font-black text-primary">{price}</p><span className="mt-1.5 rounded-lg bg-zinc-100 py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
+  return <div className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="aspect-[4/3]">{media}</div><div className="p-3"><p className="truncate text-sm font-bold">{product?.name || "اسم المنتج"}</p><p className="mt-1 truncate text-[10px] text-muted-foreground">{product?.description || "وصف المنتج"}</p><p className="mt-2 text-xs font-black text-primary">{price}</p><span className="mt-2 block rounded-lg bg-zinc-100 py-1 text-center text-[10px] font-bold">إضافة</span></div></div>;
+}
+
+function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProduct?: Product }) {
   const [result, setResult] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -184,6 +226,12 @@ function StoreForm({ seller }: { seller: SellerData }) {
       description: seller.description || "",
       whatsappPhone: seller.whatsappPhone,
       logoUrl: seller.logoUrl || "",
+      bannerUrl: seller.bannerUrl || "",
+      bannerType: seller.bannerType === "text" ? "text" : "image",
+      bannerText: seller.bannerText || "",
+      bannerEmoji: seller.bannerEmoji || "",
+      bannerColor: seller.bannerColor || "#18181b",
+      cardStyle: (seller.cardStyle === "editorial" ? "minimal" : seller.cardStyle === "compact" ? "horizontal" : seller.cardStyle) as "classic" | "minimal" | "horizontal",
       primaryColor: seller.primaryColor || "#168348",
       isActive: seller.isActive,
     },
@@ -191,6 +239,18 @@ function StoreForm({ seller }: { seller: SellerData }) {
   const primaryColor = useWatch({ control: form.control, name: "primaryColor" });
   const isActive = useWatch({ control: form.control, name: "isActive" });
   const logoUrl = useWatch({ control: form.control, name: "logoUrl" });
+  const bannerUrl = useWatch({ control: form.control, name: "bannerUrl" });
+  const bannerType = useWatch({ control: form.control, name: "bannerType" });
+  const bannerText = useWatch({ control: form.control, name: "bannerText" });
+  const bannerEmoji = useWatch({ control: form.control, name: "bannerEmoji" });
+  const bannerColor = useWatch({ control: form.control, name: "bannerColor" });
+  const storeName = useWatch({ control: form.control, name: "name" });
+  const cardStyle = useWatch({ control: form.control, name: "cardStyle" });
+  const bannerPresets = [
+    { text: `هلا بيكم بـ ${storeName || seller.name}`, emoji: "👋", color: "#0f766e" },
+    { text: "دلّل روحك، والباقي علينا", emoji: "🛍️", color: "#9f1239" },
+    { text: "الجديد عدنا غير شكل", emoji: "🔥", color: "#1d4ed8" },
+  ];
   return (
     <Card>
       <CardHeader><CardTitle>معلومات المتجر</CardTitle><CardDescription>هاي المعلومات تظهر بأعلى الكاتالوج العام.</CardDescription></CardHeader>
@@ -209,6 +269,75 @@ function StoreForm({ seller }: { seller: SellerData }) {
             <UploadField label="شعار المتجر" value={logoUrl} onChange={value => form.setValue("logoUrl", value, { shouldValidate: true })} />
             <div className="field-group"><Label>اللون الرئيسي</Label><div className="flex gap-2"><Input type="color" className="w-14 p-1" value={String(primaryColor)} onChange={(event) => form.setValue("primaryColor", event.target.value)} /><Input dir="ltr" {...form.register("primaryColor")} /></div></div>
           </div>
+          <fieldset className="field-group rounded-2xl border p-4 sm:p-5">
+            <legend className="px-2 text-sm font-bold">بانر الكاتالوج</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([["image", "صورة"], ["text", "نص مميز"]] as const).map(([value, label]) => (
+                <label key={value} className={`cursor-pointer rounded-xl border px-4 py-3 text-center text-sm font-bold transition-[border-color,background-color,transform] duration-200 active:scale-[.98] ${bannerType === value ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "bg-white hover:bg-muted/60"}`}>
+                  <input type="radio" value={value} className="sr-only" {...form.register("bannerType")} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {bannerType === "image" ? (
+              <div className="mt-4">
+                <UploadField label="صورة البانر" value={bannerUrl} onChange={value => form.setValue("bannerUrl", value, { shouldValidate: true })} />
+              </div>
+            ) : (
+              <div className="mt-4 grid gap-4">
+                <div>
+                  <Label>خيارات جاهزة</Label>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {bannerPresets.map((preset) => (
+                      <button
+                        type="button"
+                        key={preset.text}
+                        className="rounded-xl border bg-white p-3 text-start text-sm font-bold transition-[border-color,transform] duration-200 hover:border-primary active:scale-[.98]"
+                        onClick={() => {
+                          form.setValue("bannerText", preset.text);
+                          form.setValue("bannerEmoji", preset.emoji);
+                          form.setValue("bannerColor", preset.color);
+                        }}
+                      >
+                        <span className="mb-2 block text-xl">{preset.emoji}</span>
+                        {preset.text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-[1fr_110px_150px]">
+                  <div className="field-group"><Label>النص</Label><Input maxLength={100} {...form.register("bannerText")} /></div>
+                  <div className="field-group"><Label>الإيموجي</Label><Input className="text-center text-xl" maxLength={8} {...form.register("bannerEmoji")} /></div>
+                  <div className="field-group"><Label>لون الخلفية</Label><div className="flex gap-2"><Input type="color" className="w-14 p-1" value={String(bannerColor)} onChange={(event) => form.setValue("bannerColor", event.target.value)} /><Input dir="ltr" {...form.register("bannerColor")} /></div></div>
+                </div>
+                <div
+                  className="relative isolate overflow-hidden rounded-2xl px-6 py-10"
+                  style={{ backgroundColor: String(bannerColor), color: contrastText(String(bannerColor)) }}
+                >
+                  <span className="absolute -end-6 -top-8 text-8xl opacity-15" aria-hidden>{bannerEmoji || "✨"}</span>
+                  <p className="relative max-w-xl text-2xl font-black leading-tight">{bannerText || `هلا بيكم بـ ${storeName || seller.name}`}</p>
+                  <span className="relative mt-3 block text-4xl" aria-hidden>{bannerEmoji || "✨"}</span>
+                </div>
+              </div>
+            )}
+          </fieldset>
+          <fieldset className="field-group">
+            <legend className="text-sm font-medium">شكل بطاقة المنتج</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {([
+                ["classic", "كلاسيكي", "الشكل الافتراضي الكامل"],
+                ["minimal", "صورة وسعر", "أبسط شكل للتصفح السريع"],
+                ["horizontal", "أفقي", "الصورة يمين وكل التفاصيل بجانبها"],
+              ] as const).map(([value, title, text]) => (
+                <label key={value} className={`cursor-pointer rounded-2xl border p-3 transition-[border-color,background-color,transform] duration-200 active:scale-[.98] ${cardStyle === value ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/60"}`}>
+                  <input type="radio" value={value} className="sr-only" {...form.register("cardStyle")} />
+                  <CardStylePreview style={value} product={previewProduct} />
+                  <span className="mt-3 block font-bold">{title}</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{text}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="flex items-center justify-between rounded-xl border p-4"><span><span className="block font-semibold">المتجر العام مفعّل</span><span className="text-sm text-muted-foreground">عطّله حتى تظهر رسالة المتجر غير متاح</span></span><Switch checked={Boolean(isActive)} onCheckedChange={(value) => form.setValue("isActive", value)} /></label>
           {result && <p className={`rounded-xl p-3 text-sm ${result === "تم الحفظ" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{result}</p>}
           <Button className="w-fit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ التغييرات"}</Button>
@@ -314,7 +443,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
                           {products.map((product) => (
                             <TableRow key={product.id}>
                               <TableCell><div className="flex min-w-52 items-center gap-3">{product.imageUrl ? /* User-provided image hosts are unrestricted in this MVP. */ <img src={product.imageUrl} alt="" className="size-11 rounded-lg border object-cover" /> : <span className="grid size-11 place-items-center rounded-lg bg-muted text-zinc-400"><ImageIcon /></span>}<div><p className="font-bold">{product.name}</p>{product.description && <p className="max-w-64 truncate text-xs text-muted-foreground">{product.description}</p>}</div></div></TableCell>
-                              <TableCell>{product.category?.name || "—"}</TableCell>
+                              <TableCell>{product.category?.name || "-"}</TableCell>
                               <TableCell className="whitespace-nowrap font-semibold">{formatPrice(product.price)}</TableCell>
                               <TableCell><Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); router.refresh(); }} /></TableCell>
                               <TableCell>
@@ -351,7 +480,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
             </Card>
           </TabsContent>
 
-          <TabsContent value="store"><StoreForm seller={seller} /></TabsContent>
+          <TabsContent value="store"><StoreForm seller={seller} previewProduct={products[0]} /></TabsContent>
         </Tabs>
       </main>
     </div>

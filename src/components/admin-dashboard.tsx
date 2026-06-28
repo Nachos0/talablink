@@ -138,7 +138,7 @@ function SellerDialog({
       primaryColor: seller?.primaryColor || "#168348",
       phone: seller?.phone || "",
       password: "",
-      status: seller?.status || "trial",
+      status: seller?.status === "active" ? "active" : "trial",
       isActive: seller?.isActive ?? true,
       monthlyFee: seller?.monthlyFee ?? "",
       notes: seller?.notes || "",
@@ -170,7 +170,7 @@ function SellerDialog({
         <DialogHeader>
           <DialogTitle>{seller ? "تعديل العميل" : "إضافة عميل"}</DialogTitle>
           <DialogDescription>
-            معلومات المتجر ودخول البائع وإعدادات الاشتراك.
+            البائع الذي تضيفه الإدارة يتجاوز الدفع والوصل، ويبدأ اشتراكه مباشرة.
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
@@ -292,9 +292,8 @@ function SellerDialog({
                 className="h-11 rounded-xl border bg-background px-3 text-sm"
                 {...form.register("status")}
               >
-                <option value="trial">تجريبي</option>
-                <option value="active">فعّال</option>
-                <option value="expired">منتهي</option>
+                <option value="trial">ديمو 3 أيام</option>
+                <option value="active">فعّال 6 أشهر</option>
               </select>
             </div>
             <div className="field-group">
@@ -587,13 +586,12 @@ export function AdminDashboard({
             </div>
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               <Button
-                className="border-white/15 bg-white/10 text-white hover:bg-white/15"
+                className="border-white/10 bg-white/5 text-white/50"
                 variant="outline"
-                asChild
+                disabled
+                title="متوقف مؤقتاً"
               >
-                <Link href="/admin/potential-clients">
-                  <UsersRound /> العملاء المحتملون
-                </Link>
+                <UsersRound /> العملاء المحتملون · متوقف مؤقتاً
               </Button>
               <RepDialog
                 trigger={

@@ -1,7 +1,9 @@
 import { PrismaClient, SubscriptionStatus } from "@prisma/client";
 import { hash } from "bcryptjs";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasources: { db: { url: process.env.DIRECT_URL } },
+});
 
 const stores = [
   {
