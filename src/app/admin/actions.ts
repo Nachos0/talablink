@@ -52,6 +52,15 @@ export async function saveSeller(input: unknown): Promise<AdminActionResult> {
           ...(password ? { passwordHash: await hash(password, 10) } : {}),
         },
       });
+      await db.auditLog.create({
+        data: {
+          actorType: "admin",
+          action: "seller_updated",
+          targetType: "seller",
+          targetId: id,
+          metadata: { repId: data.repId },
+        },
+      });
     } else {
       const now = new Date();
       const status = data.status === "active" ? "active" : "trial";
@@ -253,6 +262,15 @@ export async function setSubscriptionStatus(
       subscriptionEndsAt: subscriptionEnd(now, status),
     },
   });
+  await db.auditLog.create({
+    data: {
+      actorType: "admin",
+      action: "subscription_status_changed",
+      targetType: "seller",
+      targetId: seller.id,
+      metadata: { status },
+    },
+  });
   refresh(seller.slug);
   return { ok: true };
 }
@@ -367,6 +385,14 @@ export async function resetSellerPassword(
   await db.seller.update({
     where: { id },
     data: { passwordHash: await hash(password, 10) },
+  });
+  await db.auditLog.create({
+    data: {
+      actorType: "admin",
+      action: "seller_password_reset",
+      targetType: "seller",
+      targetId: id,
+    },
   });
   return { ok: true };
 }

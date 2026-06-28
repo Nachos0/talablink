@@ -58,7 +58,7 @@ LAN addresses so Next.js can deliver its interactive JavaScript to the phone.
 PWA installation and service workers require the deployed HTTPS URL; plain LAN
 HTTP is only for interaction testing.
 
-Demo accounts after seeding:
+Development-only demo accounts after explicitly running `npm run db:seed`:
 
 - Seller: `07701234567` / `demo1234`
 - Rep: `07901234567` / `demo1234` (`TL-DEMO`)
@@ -86,19 +86,93 @@ npm run db:push
 npm run db:seed
 ```
 
-## Deployment
+## Production deployment on IONOS
 
-1. Push the repository to GitHub.
-2. Import it into a Node-compatible host.
-3. Add every variable from `.env.example`. Use a random `SESSION_SECRET` of at
-   least 32 characters, a strong admin password, and the final HTTPS URL in
-   `NEXT_PUBLIC_APP_URL`.
-4. Run `npm run db:push && npm run db:seed` once locally against Supabase.
-5. Deploy with the default `npm run build`.
+The production shape is intentionally small: one Next.js app container, Caddy, hosted
+Supabase PostgreSQL, and Cloudflare R2. Redis and a local database container are not
+used. See `deployment/server-setup.md` for the complete Ubuntu, SSH, firewall, Docker,
+and 2 GB swap setup.
 
-For a commercial TalabLink launch, Netlify Free is the simplest no-cost Node-compatible trial. Vercel Hobby works well for demos but its terms restrict it to non-commercial personal use; use Vercel Pro for a business. Cloudflare Workers has a strong free tier and supports Next.js through OpenNext, but this project’s Prisma runtime needs an edge-compatible database adapter before Workers is a safe target.
+### Requirements
 
-Free tiers are appropriate for launch, not durable backups or unlimited growth. Monitor Supabase database size, R2 storage/operations, and function usage.
+- IONOS Ubuntu VPS: 2 vCPU, 2 GB RAM, 90 GB NVMe
+- Docker Engine with the Compose plugin
+- Hosted PostgreSQL URLs for `DATABASE_URL` (pooled runtime) and `DIRECT_URL` (schema/backup)
+- Cloudflare R2 bucket and credentials
+- Domain pointing to the VPS
 
-Before public launch, enable platform rate limits for login and `/api/uploads`,
-restrict R2 CORS to the real production origin, and enable Supabase backups.
+Copy `deployment/.env.production.example` to `deployment/.env.production` and replace
+every placeholder. `SESSION_SECRET` must be random and at least 32 characters; the
+admin password must be at least 12 characters. Generate a secret with:
+
+```bash
+openssl rand -base64 48
+```
+
+The app is same-origin and deliberately sends no CORS allow headers, so there is no
+`CORS_ALLOWED_ORIGINS` or separate `API_BASE_URL`.
+
+### DNS and HTTPS
+
+Namecheap can remain the registrar while Cloudflare manages DNS:
+
+1. Add the domain to Cloudflare and replace the Namecheap nameservers with Cloudflare's.
+2. Create `A` records for `@` and `www` pointing to the IONOS VPS IPv4 address.
+3. Set `DOMAIN` and `NEXT_PUBLIC_APP_URL=https://YOUR_DOMAIN` in the production env.
+4. If Cloudflare proxying is enabled, use SSL/TLS mode **Full (strict)**.
+
+Caddy obtains and renews free public certificates automatically. Do not buy or upload a
+paid SSL certificate. Ports 80 and 443 must reach Caddy.
+
+### First deployment
+
+```bash
+cp deployment/.env.production.example deployment/.env.production
+nano deployment/.env.production
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production run --rm schema-tool
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production up -d --build
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production ps
+```
+
+`schema-tool` is an explicit one-shot container. It never resets or seeds data. Do not
+run `npm run db:seed` in production because it creates known demo accounts.
+
+### Updates and rollback
+
+Take a database backup and IONOS snapshot before schema or major application changes:
+
+```bash
+sh deployment/backup-db.sh
+git pull --ff-only
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production build app
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production run --rm schema-tool
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production up -d
+```
+
+For application-only rollback, check out the last known-good Git tag/commit and rebuild.
+Database rollback is separate; follow `deployment/restore-db.md` only after reviewing its
+destructive restore warning.
+
+There are no versioned Prisma migrations yet. `db:push` is retained for this MVP, so
+always back up first and inspect schema changes before running `schema-tool`.
+
+### Health, logs, and troubleshooting
+
+```bash
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production ps
+docker compose -f deployment/docker-compose.yml --env-file deployment/.env.production logs --tail=200 app caddy
+curl -I https://YOUR_DOMAIN
+free -h
+docker stats --no-stream
+```
+
+The app health check runs every 30 seconds. Only ports 80/443 are published; the app,
+database, and one-shot tools have no public ports.
+
+- Certificate failure: verify DNS reaches the VPS and ports 80/443 are open.
+- App restart loop: run the logs command; startup prints every missing/placeholder env name.
+- Database failure: verify both PostgreSQL URLs and Supabase network availability.
+- Upload failure: verify R2 credentials and restrict the R2 bucket CORS PUT origin to the
+  final HTTPS domain.
+- Out of memory while building: verify the documented 2 GB swap is active with
+  `swapon --show`.

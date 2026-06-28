@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { networkInterfaces } from "node:os";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   allowedDevOrigins: Object.values(networkInterfaces())
     .flat()
     .filter((address) => address?.family === "IPv4" && !address.internal)

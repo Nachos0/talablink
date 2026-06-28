@@ -13,11 +13,8 @@ export const pooledDatabaseUrl = (value = process.env.DATABASE_URL) => {
   return url.toString();
 };
 
-export const runtimeDatabaseUrl = (
-  serverless = process.env.VERCEL === "1",
-  direct = process.env.DIRECT_URL,
-  pooled = process.env.DATABASE_URL,
-) => !serverless && direct ? direct : pooledDatabaseUrl(pooled);
+export const runtimeDatabaseUrl = (pooled = process.env.DATABASE_URL) =>
+  pooledDatabaseUrl(pooled);
 
 export function getDb() {
   const url = runtimeDatabaseUrl();

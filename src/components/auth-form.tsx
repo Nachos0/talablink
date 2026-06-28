@@ -105,7 +105,7 @@ export function AuthForm({ role }: { role: "seller" | "admin" | "rep" }) {
             )}
           </Button>
         </form>
-        {isPhoneLogin && (
+        {process.env.NODE_ENV !== "production" && isPhoneLogin && (
           <p className="mt-5 text-center text-xs text-muted-foreground">
             حساب التجربة: {isSeller ? "07701234567" : "07901234567"} / demo1234
           </p>

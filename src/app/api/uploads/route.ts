@@ -3,6 +3,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getCurrentRep, getCurrentSeller, isCurrentAdmin } from "@/lib/auth";
 import { getR2 } from "@/lib/r2";
+import { rateLimited } from "@/lib/rate-limit";
 
 const types: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -15,6 +16,9 @@ export async function POST(request: Request) {
   const rep = await getCurrentRep();
   if (!(await getCurrentSeller()) && !rep?.isActive && !(await isCurrentAdmin())) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (await rateLimited("upload", 30, 60 * 1000)) {
+    return Response.json({ error: "Too many uploads" }, { status: 429 });
   }
   const body = await request.json().catch(() => null);
   const { type, size } = body || {};

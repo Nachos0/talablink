@@ -1,0 +1,7 @@
+.git
+.next
+node_modules
+.env*
+deployment/backups
+*.log
+DEPLOYMENT_READY_REPORT.md

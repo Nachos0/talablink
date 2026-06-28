@@ -17,6 +17,7 @@ import {
 } from "../src/lib/validation";
 import { pooledDatabaseUrl, runtimeDatabaseUrl } from "../src/lib/db";
 import { secureEqual } from "../src/lib/auth";
+import { isRateLimited } from "../src/lib/rate-limit";
 import { contrastText, mediaUrl } from "../src/lib/utils";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
@@ -24,9 +25,13 @@ assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
 const pooled = new URL(pooledDatabaseUrl("postgresql://user:pass@pooler.example.com:6543/postgres")!);
 assert.equal(pooled.searchParams.get("pgbouncer"), "true");
 assert.equal(pooled.searchParams.get("connection_limit"), "1");
-assert.equal(runtimeDatabaseUrl(false, "postgresql://direct", "postgresql://pooled"), "postgresql://direct");
+assert.equal(runtimeDatabaseUrl("postgresql://user:pass@pooler.example.com:6543/postgres")?.includes("connection_limit=1"), true);
 assert.equal(secureEqual("same", "same"), true);
 assert.equal(secureEqual("same", "different"), false);
+assert.equal(isRateLimited("test", 2, 1000, 0), false);
+assert.equal(isRateLimited("test", 2, 1000, 1), false);
+assert.equal(isRateLimited("test", 2, 1000, 2), true);
+assert.equal(isRateLimited("test", 2, 1000, 1000), false);
 assert.equal(
   mediaUrl("http://localhost:3000/api/media/catalog/2026/test.webp"),
   "/api/media/catalog/2026/test.webp",

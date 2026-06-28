@@ -8,6 +8,7 @@ const SELLER_COOKIE = "talablink_seller";
 const ADMIN_COOKIE = "talablink_admin";
 const REP_COOKIE = "talablink_rep";
 const maxAge = 60 * 60 * 24 * 30;
+const adminMaxAge = 60 * 60 * 8;
 
 const secret = () => {
   const value = process.env.SESSION_SECRET;
@@ -50,8 +51,11 @@ export async function createSellerSession(sellerId: string) {
 }
 
 export async function createAdminSession() {
-  const expires = Date.now() + maxAge * 1000;
-  (await cookies()).set(ADMIN_COOKIE, token(`admin:${expires}`), cookieOptions);
+  const expires = Date.now() + adminMaxAge * 1000;
+  (await cookies()).set(ADMIN_COOKIE, token(`admin:${expires}`), {
+    ...cookieOptions,
+    maxAge: adminMaxAge,
+  });
 }
 
 export async function createRepSession(repId: string) {

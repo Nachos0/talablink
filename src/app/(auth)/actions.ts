@@ -14,10 +14,15 @@ import {
 } from "@/lib/auth";
 import { adminLoginSchema, firstError, repLoginSchema, sellerLoginSchema } from "@/lib/validation";
 import { REP_TERMS_VERSION } from "@/lib/rep-terms";
+import { rateLimited } from "@/lib/rate-limit";
 
 export type AuthState = { error?: string };
 
+const tooManyAttempts = () => rateLimited("login", 10, 15 * 60 * 1000);
+const rateLimitError = { error: "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة." };
+
 export async function sellerLogin(_: AuthState, formData: FormData): Promise<AuthState> {
+  if (await tooManyAttempts()) return rateLimitError;
   const parsed = sellerLoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
@@ -31,6 +36,7 @@ export async function sellerLogin(_: AuthState, formData: FormData): Promise<Aut
 }
 
 export async function adminLogin(_: AuthState, formData: FormData): Promise<AuthState> {
+  if (await tooManyAttempts()) return rateLimitError;
   const parsed = adminLoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
@@ -41,13 +47,30 @@ export async function adminLogin(_: AuthState, formData: FormData): Promise<Auth
     !password ||
     !secureEqual(parsed.data.username, username) ||
     !secureEqual(parsed.data.password, password)
-  ) return { error: "اسم المستخدم أو كلمة المرور غير صحيحة" };
+  ) {
+    await db.auditLog.create({
+      data: {
+        actorType: "admin",
+        action: "admin_login_failed",
+        targetType: "admin",
+      },
+    });
+    return { error: "اسم المستخدم أو كلمة المرور غير صحيحة" };
+  }
 
+  await db.auditLog.create({
+    data: {
+      actorType: "admin",
+      action: "admin_login_succeeded",
+      targetType: "admin",
+    },
+  });
   await createAdminSession();
   redirect("/admin");
 }
 
 export async function repLogin(_: AuthState, formData: FormData): Promise<AuthState> {
+  if (await tooManyAttempts()) return rateLimitError;
   const parsed = repLoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const rep = await db.rep.findUnique({ where: { phone: parsed.data.phone } });

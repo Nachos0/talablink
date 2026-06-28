@@ -6,9 +6,10 @@
     "dev": "next dev",
     "dev:network": "next dev -H 0.0.0.0",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/production-check.js && next start",
     "lint": "eslint",
     "check": "tsx scripts/check.ts",
+    "prod:check": "node scripts/production-check.js",
     "db:push": "prisma db push",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts"
