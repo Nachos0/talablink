@@ -14,13 +14,18 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Power,
   Search,
   ShieldCheck,
   StoreIcon,
+  Trash2,
+  TriangleAlert,
   UsersRound,
 } from "lucide-react";
 import { adminLogout } from "@/app/(auth)/actions";
 import {
+  deleteRep,
+  deleteSeller,
   markCommissionPaid,
   resetSellerPassword,
   saveRep,
@@ -59,6 +64,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -514,6 +520,100 @@ function RepDialog({ rep, trigger }: { rep?: Rep; trigger: React.ReactNode }) {
   );
 }
 
+function PermanentDeleteDialog({
+  id,
+  name,
+  entity,
+  trigger,
+}: {
+  id: string;
+  name: string;
+  entity: "seller" | "rep";
+  trigger: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const label = entity === "seller" ? "البائع" : "المندوب";
+
+  const onOpenChange = (value: boolean) => {
+    setOpen(value);
+    if (!value) {
+      setConfirmation("");
+      setError("");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <span className="mb-1 grid size-11 place-items-center rounded-xl bg-destructive/10 text-destructive">
+            <TriangleAlert className="size-5" />
+          </span>
+          <DialogTitle>حذف {label} نهائياً؟</DialogTitle>
+          <DialogDescription>
+            لا يمكن التراجع عن هذا الإجراء. اكتب الاسم{" "}
+            <strong className="text-foreground">{name}</strong> للتأكيد.
+            <span className="mt-2 block">
+              {entity === "seller"
+                ? "سيُحذف المتجر ومنتجاته وأقسامه وعمولته."
+                : "سيُحذف سجل المندوب وعملاؤه المحتملون وعمولاته، وسيبقى البائعون بدون مندوب."}
+            </span>
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setError("");
+            startTransition(async () => {
+              const action = entity === "seller" ? deleteSeller : deleteRep;
+              const result = await action({ id, confirmation });
+              if (result.error) return setError(result.error);
+              onOpenChange(false);
+              router.refresh();
+            });
+          }}
+          className="space-y-4"
+        >
+          <div className="field-group">
+            <Label htmlFor={`delete-${entity}-${id}`}>اكتب الاسم للتأكيد</Label>
+            <Input
+              id={`delete-${entity}-${id}`}
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+            />
+          </div>
+          {error && <p className="field-error">{error}</p>}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={pending || confirmation !== name}
+            >
+              <Trash2 />
+              {pending ? "جاري الحذف…" : "حذف نهائي"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const statusBadge = (status: Seller["status"]) =>
   status === "active"
     ? "success"
@@ -759,6 +859,33 @@ export function AdminDashboard({
                           <ExternalLink /> الكاتالوج العام
                         </Link>
                       </Button>
+                      <div className="mt-1 grid grid-cols-2 gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={async () => {
+                            await toggleSeller(seller.id, !seller.isActive);
+                            router.refresh();
+                          }}
+                        >
+                          <Power />
+                          {seller.isActive ? "تعطيل الحساب" : "إعادة التفعيل"}
+                        </Button>
+                        <PermanentDeleteDialog
+                          id={seller.id}
+                          name={seller.name}
+                          entity="seller"
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Trash2 /> حذف نهائي
+                            </Button>
+                          }
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -859,6 +986,37 @@ export function AdminDashboard({
                                     <ExternalLink /> الكاتالوج العام
                                   </Link>
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onSelect={async () => {
+                                    await toggleSeller(
+                                      seller.id,
+                                      !seller.isActive,
+                                    );
+                                    router.refresh();
+                                  }}
+                                >
+                                  <Power />
+                                  {seller.isActive
+                                    ? "تعطيل الحساب"
+                                    : "إعادة تفعيل الحساب"}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <PermanentDeleteDialog
+                                  id={seller.id}
+                                  name={seller.name}
+                                  entity="seller"
+                                  trigger={
+                                    <DropdownMenuItem
+                                      className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                      onSelect={(event) =>
+                                        event.preventDefault()
+                                      }
+                                    >
+                                      <Trash2 /> حذف نهائي
+                                    </DropdownMenuItem>
+                                  }
+                                />
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
@@ -999,18 +1157,41 @@ export function AdminDashboard({
                           </div>
                         ))}
                       </div>
-                      <RepDialog
-                        rep={rep}
-                        trigger={
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="mt-4 w-full"
-                          >
-                            <Pencil /> تعديل المندوب
-                          </Button>
-                        }
-                      />
+                      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        <RepDialog
+                          rep={rep}
+                          trigger={
+                            <Button variant="outline" size="sm">
+                              <Pencil /> تعديل المندوب
+                            </Button>
+                          }
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            await toggleRep(rep.id, !rep.isActive);
+                            router.refresh();
+                          }}
+                        >
+                          <Power />
+                          {rep.isActive ? "تعطيل الحساب" : "إعادة التفعيل"}
+                        </Button>
+                        <PermanentDeleteDialog
+                          id={rep.id}
+                          name={rep.name}
+                          entity="rep"
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive sm:col-span-2"
+                            >
+                              <Trash2 /> حذف نهائي
+                            </Button>
+                          }
+                        />
+                      </div>
                     </CardContent>
                   </Card>
                 );

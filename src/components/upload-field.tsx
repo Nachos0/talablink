@@ -65,7 +65,8 @@ export function UploadField({ label, value, onChange, allowUrl = false }: { labe
             <span className="h-px flex-1 bg-border" />
           </div>
           <Input
-            type="url"
+            type="text"
+            inputMode="url"
             dir="ltr"
             value={value || ""}
             onChange={(event) => {

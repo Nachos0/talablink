@@ -3,6 +3,7 @@
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { subscriptionEnd } from "@/lib/billing";
@@ -15,6 +16,11 @@ import {
 } from "@/lib/validation";
 
 export type AdminActionResult = { ok?: true; error?: string };
+
+const permanentDeleteSchema = z.object({
+  id: z.string().min(1),
+  confirmation: z.string(),
+});
 
 const refresh = (slug?: string) => {
   revalidatePath("/admin");
@@ -112,6 +118,40 @@ export async function toggleSeller(
       targetId: id,
     },
   });
+  refresh(seller.slug);
+  return { ok: true };
+}
+
+export async function deleteSeller(
+  input: unknown,
+): Promise<AdminActionResult> {
+  await requireAdmin();
+  const parsed = permanentDeleteSchema.safeParse(input);
+  if (!parsed.success) return { error: "طلب الحذف غير صحيح" };
+  const seller = await db.seller.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, name: true, slug: true },
+  });
+  if (!seller) return { error: "البائع غير موجود" };
+  if (parsed.data.confirmation !== seller.name)
+    return { error: "اكتب اسم البائع كما هو للتأكيد" };
+  try {
+    await db.$transaction([
+      db.commission.deleteMany({ where: { sellerId: seller.id } }),
+      db.seller.delete({ where: { id: seller.id } }),
+      db.auditLog.create({
+        data: {
+          actorType: "admin",
+          action: "seller_permanently_deleted",
+          targetType: "seller",
+          targetId: seller.id,
+          metadata: { name: seller.name, slug: seller.slug },
+        },
+      }),
+    ]);
+  } catch {
+    return { error: "تعذر حذف البائع نهائياً" };
+  }
   refresh(seller.slug);
   return { ok: true };
 }
@@ -435,6 +475,39 @@ export async function toggleRep(
 ): Promise<AdminActionResult> {
   await requireAdmin();
   await db.rep.update({ where: { id }, data: { isActive } });
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteRep(input: unknown): Promise<AdminActionResult> {
+  await requireAdmin();
+  const parsed = permanentDeleteSchema.safeParse(input);
+  if (!parsed.success) return { error: "طلب الحذف غير صحيح" };
+  const rep = await db.rep.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, name: true },
+  });
+  if (!rep) return { error: "المندوب غير موجود" };
+  if (parsed.data.confirmation !== rep.name)
+    return { error: "اكتب اسم المندوب كما هو للتأكيد" };
+  try {
+    await db.$transaction([
+      db.commission.deleteMany({ where: { repId: rep.id } }),
+      db.payoutBatch.deleteMany({ where: { repId: rep.id } }),
+      db.rep.delete({ where: { id: rep.id } }),
+      db.auditLog.create({
+        data: {
+          actorType: "admin",
+          action: "rep_permanently_deleted",
+          targetType: "rep",
+          targetId: rep.id,
+          metadata: { name: rep.name },
+        },
+      }),
+    ]);
+  } catch {
+    return { error: "تعذر حذف المندوب نهائياً" };
+  }
   refresh();
   return { ok: true };
 }

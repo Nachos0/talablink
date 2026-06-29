@@ -3,7 +3,9 @@ import { z } from "zod";
 const webUrl = z
   .url("الرابط غير صحيح")
   .refine(
-    (value) => ["http:", "https:"].includes(new URL(value).protocol),
+    (value) =>
+      URL.canParse(value) &&
+      ["http:", "https:"].includes(new URL(value).protocol),
     "استخدم رابط HTTP أو HTTPS",
   );
 const optionalUrl = z
@@ -129,7 +131,7 @@ export const sellerSchema = z.object({
     ),
   description: optionalText,
   whatsappPhone: iraqiPhone,
-  logoUrl: optionalUrl.transform((value) => value || null),
+  logoUrl: optionalMediaUrl.transform((value) => value || null),
   primaryColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

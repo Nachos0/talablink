@@ -109,6 +109,18 @@ const seller = sellerSchema.parse({
   notes: "",
 });
 assert.equal(sellerSchema.safeParse(seller).success, true);
+assert.equal(
+  sellerSchema.safeParse({
+    ...seller,
+    logoUrl:
+      "/api/media/catalog/2026/123e4567-e89b-12d3-a456-426614174000.webp",
+  }).success,
+  true,
+);
+assert.equal(
+  sellerSchema.safeParse({ ...seller, instagramUrl: "not-a-url" }).success,
+  false,
+);
 
 assert.equal(SUBSCRIPTION_PRICE, 35000);
 assert.equal(SUBSCRIPTION_MONTHS, 6);
