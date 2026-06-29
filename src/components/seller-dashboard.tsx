@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useForm, useWatch } from "react-hook-form";
@@ -89,7 +88,6 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
   const [error, setError] = useState("");
   const [offerEnabled, setOfferEnabled] = useState(Boolean(product?.offerPrice && product.offerPrice > 0));
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<ProductInput, unknown, ProductOutput>({
     resolver: zodResolver(productSchema),
     values: {
@@ -116,7 +114,6 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
     });
     if (result.error) return setError(result.error);
     setOpen(false);
-    router.refresh();
   }));
 
   return (
@@ -164,7 +161,6 @@ function CategoryDialog({ category, trigger }: { category?: Category; trigger: R
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<CategoryInput, unknown, CategoryOutput>({
     resolver: zodResolver(categorySchema),
     values: { id: category?.id, name: category?.name || "", sortOrder: category?.sortOrder ?? 0 },
@@ -173,7 +169,6 @@ function CategoryDialog({ category, trigger }: { category?: Category; trigger: R
     const result = await saveCategory(values);
     if (result.error) return setError(result.error);
     setOpen(false);
-    router.refresh();
   }));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -194,13 +189,12 @@ function CategoryDialog({ category, trigger }: { category?: Category; trigger: R
 function DeleteDialog({ kind, name, onDelete, trigger }: { kind: string; name: string; onDelete: () => Promise<unknown>; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>حذف {kind}؟</DialogTitle><DialogDescription>راح ينحذف “{name}” نهائياً وما تگدر ترجع العملية.</DialogDescription></DialogHeader>
-        <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button variant="destructive" disabled={pending} onClick={() => startTransition(async () => { await onDelete(); setOpen(false); router.refresh(); })}><Trash2 /> {pending ? "جاري الحذف…" : "حذف"}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button variant="destructive" disabled={pending} onClick={() => startTransition(async () => { await onDelete(); setOpen(false); })}><Trash2 /> {pending ? "جاري الحذف…" : "حذف"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -218,7 +212,6 @@ function CardStylePreview({ style, product }: { style: "classic" | "minimal" | "
 function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProduct?: Product }) {
   const [result, setResult] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<StoreInput, unknown, StoreOutput>({
     resolver: zodResolver(storeSchema),
     values: {
@@ -258,7 +251,6 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
         <form className="grid gap-5" onSubmit={form.handleSubmit((values) => startTransition(async () => {
           const response = await updateStore(values);
           setResult(response.error || "تم الحفظ");
-          if (response.ok) router.refresh();
         }))}>
           <div className="grid gap-5 md:grid-cols-2">
             <div className="field-group"><Label>اسم المتجر</Label><Input {...form.register("name")} /><FieldError message={form.formState.errors.name?.message} /></div>
@@ -377,7 +369,6 @@ function StoreLink({ url }: { url: string }) {
 }
 
 export function SellerDashboard({ seller, products, categories, publicUrl }: { seller: SellerData; products: Product[]; categories: Category[]; publicUrl: string }) {
-  const router = useRouter();
   const active = products.filter((product) => product.isAvailable).length;
   const stats = [
     ["كل المنتجات", products.length, Package],
@@ -427,7 +418,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
                           <div className="flex items-start gap-3">
                             {product.imageUrl ? <img src={product.imageUrl} alt="" className="size-14 rounded-xl border object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted text-zinc-400"><ImageIcon /></span>}
                             <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="mt-1 text-sm text-muted-foreground">{product.category?.name || "بدون قسم"} · {formatPrice(product.price)}</p></div>
-                            <Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); router.refresh(); }} />
+                            <Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); }} />
                           </div>
                           <div className="mt-4 grid grid-cols-2 gap-2">
                             <ProductDialog product={product} categories={categories} trigger={<Button variant="outline" size="sm"><Pencil /> تعديل</Button>} />
@@ -445,7 +436,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
                               <TableCell><div className="flex min-w-52 items-center gap-3">{product.imageUrl ? /* User-provided image hosts are unrestricted in this MVP. */ <img src={product.imageUrl} alt="" className="size-11 rounded-lg border object-cover" /> : <span className="grid size-11 place-items-center rounded-lg bg-muted text-zinc-400"><ImageIcon /></span>}<div><p className="font-bold">{product.name}</p>{product.description && <p className="max-w-64 truncate text-xs text-muted-foreground">{product.description}</p>}</div></div></TableCell>
                               <TableCell>{product.category?.name || "-"}</TableCell>
                               <TableCell className="whitespace-nowrap font-semibold">{formatPrice(product.price)}</TableCell>
-                              <TableCell><Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); router.refresh(); }} /></TableCell>
+                              <TableCell><Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); }} /></TableCell>
                               <TableCell>
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal /></Button></DropdownMenuTrigger>

@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -131,7 +130,6 @@ function SellerDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<SellerInput, unknown, SellerOutput>({
     resolver: zodResolver(sellerSchema),
     values: {
@@ -165,7 +163,6 @@ function SellerDialog({
       const result = await saveSeller(values);
       if (result.error) return setError(result.error);
       setOpen(false);
-      router.refresh();
     }),
   );
 
@@ -414,7 +411,6 @@ function RepDialog({ rep, trigger }: { rep?: Rep; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<RepInput, unknown, RepOutput>({
     resolver: zodResolver(repSchema),
     values: {
@@ -448,7 +444,6 @@ function RepDialog({ rep, trigger }: { rep?: Rep; trigger: React.ReactNode }) {
                 const result = await saveRep(values);
                 if (result.error) return setError(result.error);
                 setOpen(false);
-                router.refresh();
               }),
             )}
           >
@@ -535,7 +530,6 @@ function PermanentDeleteDialog({
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const label = entity === "seller" ? "البائع" : "المندوب";
 
   const onOpenChange = (value: boolean) => {
@@ -574,7 +568,6 @@ function PermanentDeleteDialog({
               const result = await action({ id, confirmation });
               if (result.error) return setError(result.error);
               onOpenChange(false);
-              router.refresh();
             });
           }}
           className="space-y-4"
@@ -633,7 +626,6 @@ export function AdminDashboard({
   baseUrl: string;
 }) {
   const [search, setSearch] = useState("");
-  const router = useRouter();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return !query
@@ -823,7 +815,6 @@ export function AdminDashboard({
                           aria-label={`Toggle ${seller.name}`}
                           onCheckedChange={async (checked) => {
                             await toggleSeller(seller.id, checked);
-                            router.refresh();
                           }}
                         />
                       </div>
@@ -865,7 +856,6 @@ export function AdminDashboard({
                           size="sm"
                           onClick={async () => {
                             await toggleSeller(seller.id, !seller.isActive);
-                            router.refresh();
                           }}
                         >
                           <Power />
@@ -941,7 +931,6 @@ export function AdminDashboard({
                               aria-label={`Toggle ${seller.name}`}
                               onCheckedChange={async (checked) => {
                                 await toggleSeller(seller.id, checked);
-                                router.refresh();
                               }}
                             />
                           </TableCell>
@@ -993,7 +982,6 @@ export function AdminDashboard({
                                       seller.id,
                                       !seller.isActive,
                                     );
-                                    router.refresh();
                                   }}
                                 >
                                   <Power />
@@ -1093,7 +1081,6 @@ export function AdminDashboard({
                           checked={rep.isActive}
                           onCheckedChange={async (value) => {
                             await toggleRep(rep.id, value);
-                            router.refresh();
                           }}
                         />
                       </div>
@@ -1130,7 +1117,6 @@ export function AdminDashboard({
                                 size="sm"
                                 onClick={async () => {
                                   await markCommissionPaid(seller.id, true);
-                                  router.refresh();
                                 }}
                               >
                                 تم الدفع
@@ -1171,7 +1157,6 @@ export function AdminDashboard({
                           size="sm"
                           onClick={async () => {
                             await toggleRep(rep.id, !rep.isActive);
-                            router.refresh();
                           }}
                         >
                           <Power />

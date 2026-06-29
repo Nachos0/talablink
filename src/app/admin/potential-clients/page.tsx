@@ -6,15 +6,17 @@ export const metadata = { title: "العملاء المحتملين" };
 
 export default async function AdminPotentialClientsPage() {
   await requireAdmin();
-  const leads = await db.potentialClient.findMany({
-    include: { rep: { select: { name: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
-  const reps = await db.rep.findMany({
-    where: { isActive: true },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const [leads, reps] = await Promise.all([
+    db.potentialClient.findMany({
+      include: { rep: { select: { name: true } } },
+      orderBy: { updatedAt: "desc" },
+    }),
+    db.rep.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
   return (
     <AdminPotentialClients
       reps={reps}

@@ -8,15 +8,17 @@ export const metadata = { title: "لوحة البائع" };
 
 export default async function SellerPage() {
   const seller = await requireSeller();
-  const products = await db.product.findMany({
-    where: { sellerId: seller.id },
-    include: { category: { select: { name: true } } },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-  });
-  const categories = await db.category.findMany({
-    where: { sellerId: seller.id },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
+  const [products, categories] = await Promise.all([
+    db.product.findMany({
+      where: { sellerId: seller.id },
+      include: { category: { select: { name: true } } },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
+    db.category.findMany({
+      where: { sellerId: seller.id },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+  ]);
 
   return (
     <SellerDashboard

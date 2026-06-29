@@ -8,13 +8,28 @@ export const pooledDatabaseUrl = (value = process.env.DATABASE_URL) => {
   const url = new URL(value);
   if (url.port === "6543") {
     url.searchParams.set("pgbouncer", "true");
-    if (!url.searchParams.has("connection_limit")) url.searchParams.set("connection_limit", "1");
+    url.searchParams.set("connection_limit", "5");
   }
   return url.toString();
 };
 
-export const runtimeDatabaseUrl = (pooled = process.env.DATABASE_URL) =>
-  pooledDatabaseUrl(pooled);
+const sessionDatabaseUrl = (value?: string) => {
+  if (!value) return;
+  const url = new URL(value);
+  if (
+    url.port !== "5432" ||
+    !url.hostname.endsWith(".pooler.supabase.com")
+  )
+    return;
+  url.searchParams.delete("pgbouncer");
+  url.searchParams.set("connection_limit", "5");
+  return url.toString();
+};
+
+export const runtimeDatabaseUrl = (
+  pooled = process.env.DATABASE_URL,
+  session = process.env.DATABASE_SESSION_URL || process.env.DIRECT_URL,
+) => sessionDatabaseUrl(session) || pooledDatabaseUrl(pooled);
 
 export function getDb() {
   const url = runtimeDatabaseUrl();

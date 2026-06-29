@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -108,7 +107,6 @@ function LeadDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<
     z.input<typeof potentialClientSchema>,
     unknown,
@@ -135,7 +133,6 @@ function LeadDialog({
       const result = await savePotentialClient(values);
       if (result.error) return setError(result.error);
       setOpen(false);
-      router.refresh();
     }),
   );
   return (
@@ -247,7 +244,6 @@ function ConvertDialog({ lead }: { lead: Lead }) {
   const [slug, setSlug] = useState("");
   const [phone, setPhone] = useState(lead.whatsappPhone || lead.phone || "");
   const [password, setPassword] = useState("");
-  const router = useRouter();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -307,7 +303,6 @@ function ConvertDialog({ lead }: { lead: Lead }) {
                 });
                 if (result.error) return setError(result.error);
                 setOpen(false);
-                router.refresh();
               })
             }
           >
@@ -321,7 +316,6 @@ function ConvertDialog({ lead }: { lead: Lead }) {
 
 function LeadActions({ lead }: { lead: Lead }) {
   const [copied, setCopied] = useState("");
-  const router = useRouter();
   const copy = async (text: string, key: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(key);
@@ -361,7 +355,6 @@ function LeadActions({ lead }: { lead: Lead }) {
           value={lead.status}
           onChange={async (event) => {
             await updatePotentialClientStatus(lead.id, event.target.value);
-            router.refresh();
           }}
         >
           {activeStatuses.map(([value, label]) => (

@@ -8,26 +8,28 @@ export const metadata = { title: "لوحة الإدارة" };
 
 export default async function AdminPage() {
   await requireAdmin();
-  const sellers = await db.seller.findMany({
-    include: {
-      _count: { select: { products: true } },
-      rep: { select: { name: true, phone: true } },
-      commission: { select: { id: true, amount: true, status: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  const reps = await db.rep.findMany({
-    include: {
-      sellers: {
-        select: {
-          id: true,
-          name: true,
-          commission: { select: { amount: true, status: true } },
+  const [sellers, reps] = await Promise.all([
+    db.seller.findMany({
+      include: {
+        _count: { select: { products: true } },
+        rep: { select: { name: true, phone: true } },
+        commission: { select: { id: true, amount: true, status: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.rep.findMany({
+      include: {
+        sellers: {
+          select: {
+            id: true,
+            name: true,
+            commission: { select: { amount: true, status: true } },
+          },
         },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
   return (
     <AdminDashboard
       baseUrl={appUrl()}

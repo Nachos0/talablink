@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Download,
@@ -111,7 +110,6 @@ function Confirm({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const router = useRouter();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -136,7 +134,6 @@ function Confirm({
                 const result = await action();
                 if (result.error) return setError(result.error);
                 onOpenChange(false);
-                router.refresh();
               })
             }
           >
@@ -208,7 +205,6 @@ function SubscriptionDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const router = useRouter();
   const [endsAt, setEndsAt] = useState(
     seller.subscriptionEndsAt?.slice(0, 16) || "",
   );
@@ -263,7 +259,6 @@ function SubscriptionDialog({
               });
               if (!result.error) {
                 onOpenChange(false);
-                router.refresh();
               }
             }}
           >
@@ -284,7 +279,6 @@ function CommissionRejectDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -317,7 +311,6 @@ function CommissionRejectDialog({
               );
               if (!result.error) {
                 onOpenChange(false);
-                router.refresh();
               }
             }}
           >
@@ -330,7 +323,6 @@ function CommissionRejectDialog({
 }
 
 export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
-  const router = useRouter();
   const [rep, setRep] = useState("all");
   const [payment, setPayment] = useState("all");
   const [commission, setCommission] = useState("all");
@@ -512,7 +504,6 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                           seller.id,
                           e.target.value as "trial" | "active",
                         );
-                        router.refresh();
                       }}
                     >
                       {!["trial", "active"].includes(seller.subscriptionStatus) && (
@@ -561,7 +552,6 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                                   seller.commission!.id,
                                   "approved",
                                 );
-                                router.refresh();
                               }}
                             >
                               اعتماد
@@ -585,8 +575,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                     <Switch
                       checked={seller.isActive}
                       onCheckedChange={async (value) => {
-                        await toggleSeller(seller.id, value);
-                        router.refresh();
+                      await toggleSeller(seller.id, value);
                       }}
                     />
                   </TableCell>
@@ -642,7 +631,6 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
               disabled={!weekly.length}
               onClick={async () => {
                 await payAllWeeklyCommissions();
-                router.refresh();
               }}
             >
               <WalletCards /> دفع الكل

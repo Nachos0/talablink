@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -137,7 +136,6 @@ function SellerDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<SellerInput, unknown, SellerOutput>({
     resolver: zodResolver(sellerSchema),
     values: {
@@ -171,7 +169,6 @@ function SellerDialog({
       const result = await saveRepSeller(values);
       if (result.error) return setError(result.error);
       setOpen(false);
-      router.refresh();
     }),
   );
   return (
@@ -282,7 +279,6 @@ function ReceiptDialog({ seller }: { seller: Seller }) {
   const [url, setUrl] = useState(seller.receiptImageUrl || "");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
@@ -316,7 +312,6 @@ function ReceiptDialog({ seller }: { seller: Seller }) {
                   });
                   if (result.error) return setError(result.error);
                   setOpen(false);
-                  router.refresh();
                 })
               }
             >
@@ -334,7 +329,6 @@ function ProductsDialog({ seller }: { seller: Seller }) {
   const [editing, setEditing] = useState<Product | undefined>();
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const form = useForm<ProductInput, unknown, ProductOutput>({
     resolver: zodResolver(productSchema),
     values: {
@@ -357,7 +351,6 @@ function ProductsDialog({ seller }: { seller: Seller }) {
       const result = await saveRepProduct(seller.id, values);
       if (result.error) return setError(result.error);
       setEditing(undefined);
-      router.refresh();
     }),
   );
   return (
@@ -397,7 +390,6 @@ function ProductsDialog({ seller }: { seller: Seller }) {
                   onClick={() =>
                     startTransition(async () => {
                       await deleteRepProduct(seller.id, product.id);
-                      router.refresh();
                     })
                   }
                 >

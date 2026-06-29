@@ -24,8 +24,30 @@ assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
 const pooled = new URL(pooledDatabaseUrl("postgresql://user:pass@pooler.example.com:6543/postgres")!);
 assert.equal(pooled.searchParams.get("pgbouncer"), "true");
-assert.equal(pooled.searchParams.get("connection_limit"), "1");
-assert.equal(runtimeDatabaseUrl("postgresql://user:pass@pooler.example.com:6543/postgres")?.includes("connection_limit=1"), true);
+assert.equal(pooled.searchParams.get("connection_limit"), "5");
+assert.equal(
+  new URL(
+    pooledDatabaseUrl(
+      "postgresql://user:pass@pooler.example.com:6543/postgres?connection_limit=1",
+    )!,
+  ).searchParams.get("connection_limit"),
+  "5",
+);
+assert.equal(
+  runtimeDatabaseUrl(
+    "postgresql://user:pass@pooler.example.com:6543/postgres",
+    "",
+  )?.includes("connection_limit=5"),
+  true,
+);
+const session = new URL(
+  runtimeDatabaseUrl(
+    "postgresql://user:pass@pooler.example.com:6543/postgres",
+    "postgresql://user:pass@aws-1.pooler.supabase.com:5432/postgres",
+  )!,
+);
+assert.equal(session.port, "5432");
+assert.equal(session.searchParams.get("connection_limit"), "5");
 assert.equal(secureEqual("same", "same"), true);
 assert.equal(secureEqual("same", "different"), false);
 assert.equal(isRateLimited("test", 2, 1000, 0), false);

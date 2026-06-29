@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Search,
@@ -55,7 +54,6 @@ function Convert({ lead }: { lead: AdminLead }) {
   const [slug, setSlug] = useState("");
   const [phone, setPhone] = useState(lead.whatsappPhone || lead.phone || "");
   const [password, setPassword] = useState("");
-  const router = useRouter();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -115,7 +113,6 @@ function Convert({ lead }: { lead: AdminLead }) {
                 });
                 if (result.error) return setError(result.error);
                 setOpen(false);
-                router.refresh();
               })
             }
           >
@@ -140,7 +137,6 @@ export function AdminPotentialClients({
   const [city, setCity] = useState("all");
   const [niche, setNiche] = useState("all");
   const [error, setError] = useState("");
-  const router = useRouter();
   const cities = [
     ...new Set(leads.map((lead) => lead.city).filter(Boolean)),
   ] as string[];
@@ -173,7 +169,6 @@ export function AdminPotentialClients({
     const result = await action;
     if (result.error) return setError(result.error);
     setError("");
-    router.refresh();
   };
   return (
     <div className="min-h-[100dvh] bg-background">
