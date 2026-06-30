@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { subscriptionEnd } from "@/lib/billing";
+import { demoSubscription, subscriptionEnd } from "@/lib/billing";
 import {
   firstError,
   paymentReviewSchema,
@@ -69,18 +69,11 @@ export async function saveSeller(input: unknown): Promise<AdminActionResult> {
       });
     } else {
       const now = new Date();
-      const status = data.status === "active" ? "active" : "trial";
       const seller = await db.seller.create({
         data: {
           ...data,
           selectedPlan: "six_months",
-          pricePaid: status === "trial" ? 0 : 35000,
-          status,
-          subscriptionStatus: status,
-          paymentStatus: "verified",
-          paymentVerifiedAt: now,
-          subscriptionStartsAt: now,
-          subscriptionEndsAt: subscriptionEnd(now, status),
+          ...demoSubscription(now),
           receiptImageUrl: null,
           passwordHash: await hash(password!, 10),
         },

@@ -15,11 +15,11 @@ export function UploadField({ label, value, onChange, allowUrl = false }: { labe
     if (!file) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/uploads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: file.type, size: file.size }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      const put = await fetch(data.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file });
-      if (!put.ok) throw new Error("Upload failed");
+      const body = new FormData();
+      body.set("file", file);
+      const response = await fetch("/api/uploads", { method: "POST", body });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Upload failed");
       setPreviewFailed(false);
       onChange(data.publicUrl);
     } catch (cause) {

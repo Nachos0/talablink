@@ -4,6 +4,7 @@ import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireRep } from "@/lib/auth";
+import { demoSubscription } from "@/lib/billing";
 import { REP_TERMS_VERSION } from "@/lib/rep-terms";
 import { redirect } from "next/navigation";
 import {
@@ -79,7 +80,7 @@ export async function saveRepSeller(input: unknown): Promise<Result> {
     instagramUrl,
     clientNotes,
     selectedPlan: "six_months" as const,
-    pricePaid: 35000,
+    pricePaid: 0,
   };
   try {
     if (id) {
@@ -97,16 +98,14 @@ export async function saveRepSeller(input: unknown): Promise<Result> {
         },
       });
     } else {
+      const now = new Date();
       const seller = await db.seller.create({
         data: {
           ...data,
           repId: rep.id,
           passwordHash: await hash(password!, 10),
-          status: "trial",
-          subscriptionStatus: "trial",
+          ...demoSubscription(now),
           setupStatus: "pending",
-          paymentStatus: "unpaid",
-          isActive: false,
           commissionAmount: 10000,
         },
       });

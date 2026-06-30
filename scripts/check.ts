@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   catalogIsAvailable,
   DEMO_DAYS,
+  demoSubscription,
   effectiveSubscriptionStatus,
   SUBSCRIPTION_MONTHS,
   SUBSCRIPTION_PRICE,
@@ -19,6 +20,7 @@ import { pooledDatabaseUrl, runtimeDatabaseUrl } from "../src/lib/db";
 import { secureEqual } from "../src/lib/auth";
 import { isRateLimited } from "../src/lib/rate-limit";
 import { contrastText, mediaUrl } from "../src/lib/utils";
+import { validUpload } from "../src/app/api/uploads/route";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
@@ -54,6 +56,9 @@ assert.equal(isRateLimited("test", 2, 1000, 0), false);
 assert.equal(isRateLimited("test", 2, 1000, 1), false);
 assert.equal(isRateLimited("test", 2, 1000, 2), true);
 assert.equal(isRateLimited("test", 2, 1000, 1000), false);
+assert.equal(validUpload(new File(["x"], "test.jpg", { type: "image/jpeg" })), true);
+assert.equal(validUpload(new File(["x"], "test.svg", { type: "image/svg+xml" })), false);
+assert.equal(validUpload(new File([], "empty.jpg", { type: "image/jpeg" })), false);
 assert.equal(
   mediaUrl("http://localhost:3000/api/media/catalog/2026/test.webp"),
   "/api/media/catalog/2026/test.webp",
@@ -147,6 +152,10 @@ assert.equal(
 assert.equal(SUBSCRIPTION_PRICE, 35000);
 assert.equal(SUBSCRIPTION_MONTHS, 6);
 assert.equal(DEMO_DAYS, 3);
+const demo = demoSubscription(new Date("2026-01-15T00:00:00Z"));
+assert.equal(demo.paymentStatus, "unpaid");
+assert.equal(demo.isActive, true);
+assert.equal(demo.subscriptionEndsAt.toISOString(), "2026-01-18T00:00:00.000Z");
 assert.equal(
   subscriptionEnd(new Date("2026-01-15T00:00:00Z")).toISOString(),
   "2026-07-15T00:00:00.000Z",
@@ -196,11 +205,33 @@ assert.equal(
   catalogIsAvailable({
     isActive: true,
     publicAccessOverride: false,
-    paymentStatus: "verified",
+    paymentStatus: "unpaid",
     subscriptionStatus: "trial",
     subscriptionEndsAt: new Date(Date.now() + 60_000),
   }),
   true,
+);
+assert.equal(
+  catalogIsAvailable({
+    isActive: false,
+    publicAccessOverride: false,
+    paymentStatus: "unpaid",
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: null,
+    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+  }),
+  true,
+);
+assert.equal(
+  catalogIsAvailable({
+    isActive: false,
+    publicAccessOverride: false,
+    paymentStatus: "unpaid",
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: null,
+    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+  }),
+  false,
 );
 
 console.log("Core validation checks passed.");

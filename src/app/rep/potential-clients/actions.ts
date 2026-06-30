@@ -4,6 +4,7 @@ import { hash } from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRep } from "@/lib/auth";
+import { demoSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { closedLeadStatuses, leadExpiry, leadInstagram } from "@/lib/leads";
 import {
@@ -231,6 +232,7 @@ export async function convertPotentialClient(input: unknown): Promise<Result> {
         },
       });
       if (!lead) throw new Error("حدّث حالة العميل إلى مهتم قبل التحويل");
+      const now = new Date();
       const seller = await tx.seller.create({
         data: {
           name: lead.businessName,
@@ -244,8 +246,7 @@ export async function convertPotentialClient(input: unknown): Promise<Result> {
           clientNotes: lead.notes,
           repId: rep.id,
           selectedPlan: "six_months",
-          pricePaid: 35000,
-          isActive: false,
+          ...demoSubscription(now),
         },
       });
       await tx.potentialClient.update({
