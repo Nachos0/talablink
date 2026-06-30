@@ -1,4 +1,4 @@
-const CACHE = "talablink-v1";
+const CACHE = "talablink-v2";
 const OFFLINE = ["/offline", "/manifest.webmanifest", "/talablink-icon.svg"];
 
 self.addEventListener("install", (event) => {

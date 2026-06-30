@@ -23,22 +23,34 @@ export async function POST(request: Request) {
   if (await rateLimited("upload", 30, 60 * 1000)) {
     return Response.json({ error: "Too many uploads" }, { status: 429 });
   }
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.startsWith("multipart/form-data")) {
+    return Response.json(
+      { error: "The app was updated. Refresh the page and try again." },
+      { status: 409 },
+    );
+  }
   const file = (await request.formData().catch(() => null))?.get("file") ?? null;
+  const metadata = file instanceof File ? { type: file.type, size: file.size } : {};
   if (!validUpload(file)) {
+    console.warn("[uploads] invalid file", metadata);
     return Response.json({ error: "Use JPG, PNG, WebP, or AVIF up to 5 MB" }, { status: 400 });
   }
   const bucket = process.env.R2_BUCKET_NAME;
   if (!bucket) return Response.json({ error: "R2 is not configured" }, { status: 503 });
   const key = `catalog/${new Date().getUTCFullYear()}/${randomUUID()}.${types[file.type]}`;
   try {
-    await getR2().send(new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: new Uint8Array(await file.arrayBuffer()),
-      ContentType: file.type,
-      ContentLength: file.size,
-      CacheControl: "public, max-age=31536000, immutable",
-    }));
+    await getR2().send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: new Uint8Array(await file.arrayBuffer()),
+        ContentType: file.type,
+        ContentLength: file.size,
+        CacheControl: "public, max-age=31536000, immutable",
+      }),
+      { abortSignal: AbortSignal.timeout(10_000) },
+    );
     return Response.json({ publicUrl: `/api/media/${key}` });
   } catch (error) {
     console.error("[uploads] R2 upload failed", error);
