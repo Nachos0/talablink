@@ -90,7 +90,7 @@ export default async function AdminPage() {
         repName: seller.rep?.name || null,
         repPhone: seller.rep?.phone || null,
         selectedPlan: seller.selectedPlan,
-        pricePaid: seller.pricePaid,
+        pricePaid: seller.paymentStatus === "verified" ? seller.pricePaid : 0,
         paymentStatus: seller.paymentStatus,
         subscriptionStatus: effectiveSubscriptionStatus(seller),
         subscriptionEndsAt: seller.subscriptionEndsAt?.toISOString() || null,

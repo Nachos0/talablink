@@ -37,6 +37,7 @@ export function catalogIsAvailable(seller: {
   isActive: boolean;
   publicAccessOverride: boolean;
   paymentStatus: string;
+  paymentRejectedAt?: Date | null;
   subscriptionStatus: SubscriptionStatus;
   subscriptionEndsAt: Date | null;
   createdAt?: Date;
@@ -46,8 +47,10 @@ export function catalogIsAvailable(seller: {
     ? subscriptionEnd(seller.createdAt, "trial")
     : seller.subscriptionEndsAt;
   const status = effectiveSubscriptionStatus({ ...seller, subscriptionEndsAt });
+  const paymentRejected = seller.paymentStatus === "rejected" || Boolean(seller.paymentRejectedAt);
   return (
     (seller.isActive || legacyTrial) &&
+    !paymentRejected &&
     (seller.publicAccessOverride ||
       ((status === "trial" ||
         (status === "active" && seller.paymentStatus === "verified")) &&

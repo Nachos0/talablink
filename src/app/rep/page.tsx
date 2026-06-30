@@ -62,7 +62,7 @@ export default async function RepPage() {
           }),
           paymentStatus,
           selectedPlan,
-          pricePaid,
+          pricePaid: paymentStatus === "verified" ? pricePaid : 0,
           receiptImageUrl,
           city,
           niche,

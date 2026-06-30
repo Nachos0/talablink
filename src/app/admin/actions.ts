@@ -6,7 +6,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { demoSubscription, subscriptionEnd } from "@/lib/billing";
+import {
+  demoSubscription,
+  SUBSCRIPTION_PRICE,
+  subscriptionEnd,
+} from "@/lib/billing";
 import {
   firstError,
   paymentReviewSchema,
@@ -47,7 +51,7 @@ export async function saveSeller(input: unknown): Promise<AdminActionResult> {
           subscriptionStatus: data.status,
           ...(subscriptionChanged && ["trial", "active"].includes(data.status)
             ? {
-                pricePaid: data.status === "trial" ? 0 : 35000,
+                pricePaid: data.status === "trial" ? 0 : SUBSCRIPTION_PRICE,
                 subscriptionStartsAt: now,
                 subscriptionEndsAt: subscriptionEnd(
                   now,
@@ -168,8 +172,11 @@ export async function reviewPayment(
         where: { id: seller.id },
         data: {
           paymentStatus: "rejected",
+          paymentVerifiedAt: null,
           paymentRejectedAt: new Date(),
           paymentRejectionReason: parsed.data.rejectionReason,
+          pricePaid: 0,
+          publicAccessOverride: false,
         },
       }),
       db.auditLog.create({
@@ -199,7 +206,7 @@ export async function reviewPayment(
         subscriptionStatus: "active",
         status: "active",
         selectedPlan: "six_months",
-        pricePaid: 35000,
+        pricePaid: SUBSCRIPTION_PRICE,
         subscriptionStartsAt: now,
         subscriptionEndsAt: endsAt,
       },
@@ -221,12 +228,13 @@ export async function reviewPayment(
         create: {
           repId: seller.repId,
           sellerId: seller.id,
-          amount: 10000,
+          amount: seller.commissionAmount,
           status: "approved",
           approvedAt: now,
         },
         update: {
           repId: seller.repId,
+          amount: seller.commissionAmount,
           status: "approved",
           approvedAt: now,
           rejectedAt: null,
@@ -240,7 +248,7 @@ export async function reviewPayment(
             action: "commission_created",
             targetType: "seller",
             targetId: seller.id,
-            metadata: { amount: 10000 },
+            metadata: { amount: seller.commissionAmount },
           },
         });
     }
@@ -288,9 +296,9 @@ export async function setSubscriptionStatus(
     data: {
       subscriptionStatus: status,
       status,
-      paymentStatus: "verified",
-      paymentVerifiedAt: now,
-      pricePaid: status === "trial" ? 0 : 35000,
+      paymentStatus: status === "trial" ? "unpaid" : "verified",
+      paymentVerifiedAt: status === "trial" ? null : now,
+      pricePaid: status === "trial" ? 0 : SUBSCRIPTION_PRICE,
       subscriptionStartsAt: now,
       subscriptionEndsAt: subscriptionEnd(now, status),
     },

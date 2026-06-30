@@ -143,8 +143,6 @@ export async function uploadSellerReceipt(input: unknown): Promise<Result> {
         receiptImageUrl: parsed.data.receiptImageUrl,
         receiptUploadedAt: new Date(),
         paymentStatus: "receipt_uploaded",
-        paymentRejectedAt: null,
-        paymentRejectionReason: null,
       },
     }),
     db.auditLog.create({

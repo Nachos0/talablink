@@ -194,6 +194,28 @@ assert.equal(
 assert.equal(
   catalogIsAvailable({
     isActive: true,
+    publicAccessOverride: true,
+    paymentStatus: "rejected",
+    paymentRejectedAt: new Date(),
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: new Date(Date.now() + 60_000),
+  }),
+  false,
+);
+assert.equal(
+  catalogIsAvailable({
+    isActive: true,
+    publicAccessOverride: false,
+    paymentStatus: "receipt_uploaded",
+    paymentRejectedAt: new Date(),
+    subscriptionStatus: "trial",
+    subscriptionEndsAt: new Date(Date.now() + 60_000),
+  }),
+  false,
+);
+assert.equal(
+  catalogIsAvailable({
+    isActive: true,
     publicAccessOverride: false,
     paymentStatus: "verified",
     subscriptionStatus: "active",
