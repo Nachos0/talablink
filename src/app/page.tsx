@@ -3,11 +3,14 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Check,
+  Heart,
   MessageCircleMore,
   PackageCheck,
+  Plus,
   ShoppingBag,
   Sparkles,
   Store,
+  UtensilsCrossed,
 } from "lucide-react";
 
 const features = [
@@ -81,6 +84,65 @@ export default function Home() {
           ))}
         </div>
       </div>
+
+      <section className="landing-themes shell" id="themes">
+        <div className="landing-themes-heading landing-reveal">
+          <p>ثلاث تجارب. هوية متجرك.</p>
+          <h2>مو ثيمات تغيّر اللون.<br />كل واحد يغيّر طريقة التسوّق.</h2>
+        </div>
+        <div className="landing-theme-stage">
+          <article className="landing-theme-fashion landing-reveal">
+            <div className="theme-ad-copy">
+              <span>فاشن مثل SHEIN</span>
+              <h3>سريع، بصري، ومليان رغبة.</h3>
+              <p>صور طويلة، عروض واضحة، بحث ومفضلة مثل متاجر الأزياء الكبيرة.</p>
+            </div>
+            <div className="theme-fashion-phone">
+              <div className="theme-phone-bar"><span>NEW IN</span><ShoppingBag /></div>
+              <div className="theme-fashion-products">
+                {[0, 1].map((item) => (
+                  <div key={item}>
+                    <div className="theme-fashion-image">
+                      <Image src="/themes/fashion-editorial.png" alt="" fill sizes="240px" style={{ objectPosition: item ? "75% center" : "22% center" }} />
+                      <Heart />
+                    </div>
+                    <strong>{item ? "حقيبة ميني" : "إطلالة اليوم"}</strong>
+                    <small>{item ? "٢٥٬٠٠٠" : "٤٢٬٠٠٠"} د.ع</small>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </article>
+
+          <article className="landing-theme-menu landing-reveal">
+            <div className="theme-menu-photo">
+              <Image src="/themes/restaurant-hero.png" alt="طبق دجاج مشوي وأرز في واجهة منيو مطعم" fill sizes="(max-width: 767px) 100vw, 38vw" />
+              <span><UtensilsCrossed /> منيو المطعم</span>
+            </div>
+            <div className="theme-menu-order">
+              <div><strong>دجاج مشوي بالزعفران</strong><small>مع رز وسلطة طازجة</small><b>١٨٬٠٠٠ د.ع</b></div>
+              <button aria-label="إضافة"><Plus /></button>
+            </div>
+            <div className="theme-ad-copy">
+              <h3>منيو يشهّي قبل أول لقمة.</h3>
+              <p>غلاف مطعم، تصنيفات ثابتة، وأطباق تنضاف بلمسة.</p>
+            </div>
+          </article>
+
+          <article className="landing-theme-default landing-reveal">
+            <div className="theme-ad-copy">
+              <span>الافتراضي</span>
+              <h3>مرتب لكل نوع من المنتجات.</h3>
+              <p>هوية هادئة، بانر مرن، وبطاقات تشرح المنتج بوضوح.</p>
+            </div>
+            <div className="theme-default-strip">
+              <Image src="/landing/collection.png" alt="" width={230} height={170} />
+              <div><strong>كل شيء بمكانه</strong><small>صور، سعر، وصف وطلب مباشر</small></div>
+              <ShoppingBag />
+            </div>
+          </article>
+        </div>
+      </section>
 
       <section className="landing-showcase shell" id="store">
         <div className="landing-showcase-image landing-reveal">

@@ -113,6 +113,7 @@ export const storeSchema = z.object({
   bannerText: z.string().trim().max(100).nullish().transform((value) => value || null),
   bannerEmoji: z.string().trim().max(8).nullish().transform((value) => value || null),
   bannerColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "اختار لون صحيح"),
+  catalogTheme: z.enum(["default", "fashion", "menu"]),
   cardStyle: z.enum(["classic", "minimal", "horizontal"]),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "اختار لون صحيح"),
   isActive: z.coerce.boolean().default(false),

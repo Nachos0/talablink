@@ -23,9 +23,11 @@ import {
   Plus,
   QrCode,
   Settings2,
+  Sparkles,
   Shapes,
   Store,
   Trash2,
+  UtensilsCrossed,
 } from "lucide-react";
 import { sellerLogout } from "@/app/(auth)/actions";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct, toggleProduct, updateStore } from "@/app/seller/actions";
@@ -69,6 +71,7 @@ type SellerData = {
   bannerText: string | null;
   bannerEmoji: string | null;
   bannerColor: string;
+  catalogTheme: string;
   cardStyle: string;
   primaryColor: string | null;
   isActive: boolean;
@@ -224,6 +227,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
       bannerText: seller.bannerText || "",
       bannerEmoji: seller.bannerEmoji || "",
       bannerColor: seller.bannerColor || "#18181b",
+      catalogTheme: (["fashion", "menu"].includes(seller.catalogTheme) ? seller.catalogTheme : "default") as "default" | "fashion" | "menu",
       cardStyle: (seller.cardStyle === "editorial" ? "minimal" : seller.cardStyle === "compact" ? "horizontal" : seller.cardStyle) as "classic" | "minimal" | "horizontal",
       primaryColor: seller.primaryColor || "#2557d6",
       isActive: seller.isActive,
@@ -238,6 +242,7 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
   const bannerEmoji = useWatch({ control: form.control, name: "bannerEmoji" });
   const bannerColor = useWatch({ control: form.control, name: "bannerColor" });
   const storeName = useWatch({ control: form.control, name: "name" });
+  const catalogTheme = useWatch({ control: form.control, name: "catalogTheme" });
   const cardStyle = useWatch({ control: form.control, name: "cardStyle" });
   const bannerPresets = [
     { text: `هلا بيكم بـ ${storeName || seller.name}`, emoji: "👋", color: "#0f766e" },
@@ -261,6 +266,37 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
             <UploadField label="شعار المتجر" value={logoUrl} onChange={value => form.setValue("logoUrl", value, { shouldValidate: true })} />
             <div className="field-group"><Label>اللون الرئيسي</Label><div className="flex gap-2"><Input type="color" className="w-14 p-1" value={String(primaryColor)} onChange={(event) => form.setValue("primaryColor", event.target.value)} /><Input dir="ltr" {...form.register("primaryColor")} /></div></div>
           </div>
+          <fieldset className="field-group">
+            <legend className="text-sm font-medium">ثيم الكاتالوج</legend>
+            <p className="mb-2 text-sm text-muted-foreground">اختار الهوية، وبعدها خصص اللون والبانر وشكل المنتجات مثل ما تريد.</p>
+            <div className="theme-picker-grid grid md:grid-cols-3">
+              {([
+                ["default", "الافتراضي", "مرتب وواضح لكل أنواع المتاجر", Store],
+                ["fashion", "فاشن مثل SHEIN", "صور طويلة، عروض ومفضلة وتسوق سريع", Sparkles],
+                ["menu", "منيو مطعم وكافيه", "أصناف واضحة وأسعار سهلة للطلب", UtensilsCrossed],
+              ] as const).map(([value, title, text, Icon]) => (
+                <label
+                  key={value}
+                  className={`theme-choice theme-choice-${value} ${catalogTheme === value ? "theme-choice-active" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    value={value}
+                    className="sr-only"
+                    {...form.register("catalogTheme", {
+                      onChange: () => form.setValue("cardStyle", value === "menu" ? "horizontal" : value === "fashion" ? "minimal" : "classic"),
+                    })}
+                  />
+                  <span className="theme-choice-preview">
+                    <span className="theme-choice-logo"><Icon /></span>
+                    <span className="theme-choice-lines"><i /><i /><i /></span>
+                  </span>
+                  <strong>{title}</strong>
+                  <small>{text}</small>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="field-group rounded-2xl border p-4 sm:p-5">
             <legend className="px-2 text-sm font-bold">بانر الكاتالوج</legend>
             <div className="grid grid-cols-2 gap-2">
@@ -339,32 +375,63 @@ function StoreForm({ seller, previewProduct }: { seller: SellerData; previewProd
   );
 }
 
-function StoreLink({ url }: { url: string }) {
+function StoreLink({ url, seller }: { url: string; seller: SellerData }) {
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [a4Open, setA4Open] = useState(false);
+  const orderUrl = `${url}?welcome=1`;
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(url, { width: 640, margin: 2, color: { dark: "#18181b", light: "#ffffff" } }).then((value) => active && setQr(value));
+    QRCode.toDataURL(orderUrl, { width: 960, margin: 2, errorCorrectionLevel: "H", color: { dark: "#111318", light: "#ffffff" } }).then((value) => active && setQr(value));
     return () => { active = false; };
-  }, [url]);
+  }, [orderUrl]);
   const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); };
   return (
-    <Card className="overflow-hidden">
-      <div className="grid lg:grid-cols-[1fr_190px]">
-        <div className="p-5 sm:p-6">
-          <div className="mb-5 flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><Link2 /></span><div><p className="font-bold">رابط الكاتالوج العام</p><p className="text-sm text-muted-foreground">شاركه بأي مكان يوصل منه الزبائن إلك.</p></div></div>
-          <div dir="ltr" className="truncate rounded-xl bg-muted px-4 py-3 text-sm font-medium">{url}</div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "تم النسخ" : "نسخ الرابط"}</Button>
-            <Button variant="outline" asChild><Link href={url} target="_blank"><ExternalLink /> معاينة</Link></Button>
-            <Button variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(`شوفوا منتجاتنا واطلبوا مباشرة:\n${url}`)}`} target="_blank" rel="noreferrer"><MessageCircleMore /> مشاركة بواتساب</a></Button>
+    <>
+      <Card className="overflow-hidden">
+        <div className="grid lg:grid-cols-[1fr_220px]">
+          <div className="p-5 sm:p-6">
+            <div className="mb-5 flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><Link2 /></span><div><p className="font-bold">رابط الكاتالوج العام</p><p className="text-sm text-muted-foreground">شاركه بأي مكان يوصل منه الزبائن إلك.</p></div></div>
+            <div dir="ltr" className="truncate rounded-xl bg-muted px-4 py-3 text-sm font-medium">{url}</div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "تم النسخ" : "نسخ الرابط"}</Button>
+              <Button variant="outline" asChild><Link href={url} target="_blank"><ExternalLink /> معاينة</Link></Button>
+              <Button variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(`شوفوا منتجاتنا واطلبوا مباشرة:\n${url}`)}`} target="_blank" rel="noreferrer"><MessageCircleMore /> مشاركة بواتساب</a></Button>
+            </div>
+          </div>
+          <div className="flex items-center justify-center border-t bg-background p-5 lg:border-s lg:border-t-0">
+            {qr ? <div className="text-center"><img src={qr} alt="رمز QR للكاتالوج" className="mx-auto size-32 rounded-lg" /><div className="mt-2 flex flex-wrap justify-center gap-1"><Button variant="ghost" size="sm" asChild><a href={qr} download={`${seller.slug}-order-qr.png`}><Download /> تنزيل QR</a></Button><Button variant="ghost" size="sm" onClick={() => setA4Open(true)}><QrCode /> ورقة A4</Button></div></div> : <QrCode className="size-12 animate-pulse text-zinc-300" />}
           </div>
         </div>
-        <div className="flex items-center justify-center border-t bg-background p-5 lg:border-s lg:border-t-0">
-          {qr ? <div className="text-center">{/* Data URL generated in-browser; next/image is not useful here. */}<img src={qr} alt="رمز QR للكاتالوج" className="mx-auto size-32 rounded-lg" /><Button variant="ghost" size="sm" className="mt-2" asChild><a href={qr} download="talablink-qr.png"><Download /> تنزيل QR</a></Button></div> : <QrCode className="size-12 animate-pulse text-zinc-300" />}
-        </div>
-      </div>
-    </Card>
+      </Card>
+      <Dialog open={a4Open} onOpenChange={setA4Open}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>بطاقة شكر للطلبات بحجم A4</DialogTitle>
+            <DialogDescription>اطبعها مباشرة أو اختار “حفظ كملف PDF” من نافذة الطباعة.</DialogDescription>
+          </DialogHeader>
+          <div className="mx-auto w-full max-w-md overflow-hidden rounded-xl bg-zinc-100 p-3">
+            <div className="order-qr-print-sheet" style={{ "--print-accent": seller.primaryColor || "#2557d6" } as React.CSSProperties}>
+              <div className="order-qr-brand">
+                {seller.logoUrl ? <img src={seller.logoUrl} alt="" /> : <span><Store /></span>}
+                <strong>{seller.name}</strong>
+              </div>
+              <div className="order-qr-message">
+                <small>شكراً لاختياركم لنا</small>
+                <h2>طلبكم أسعدنا</h2>
+                <p>امسحوا الرمز لزيارة الكاتالوج واكتشاف اختيار مقترح لكم.</p>
+              </div>
+              {qr && <img className="order-qr-code" src={qr} alt="رمز QR لزيارة الكاتالوج" />}
+              <p className="order-qr-hint">وجّه كاميرا الموبايل نحو الرمز</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setA4Open(false)}>إغلاق</Button>
+            <Button onClick={() => window.print()}><Download /> تحميل أو طباعة A4</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -397,7 +464,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
           {stats.map(([label, value, Icon]) => <Card key={label}><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-bold">{value}</p></div><span className="grid size-11 place-items-center rounded-xl bg-muted text-muted-foreground"><Icon className="size-5" /></span></CardContent></Card>)}
         </div>
-        <div className="mb-7"><StoreLink url={publicUrl} /></div>
+        <div className="mb-7"><StoreLink url={publicUrl} seller={seller} /></div>
 
         <Tabs defaultValue="products">
           <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">

@@ -10,6 +10,18 @@ const REP_COOKIE = "talablink_rep";
 const maxAge = 60 * 60 * 24 * 30;
 const adminMaxAge = 60 * 60 * 8;
 
+export const developmentSellerLogin = (env = process.env) => {
+  if (env.NODE_ENV === "production") return null;
+  try {
+    const host = new URL(env.NEXT_PUBLIC_APP_URL || "").hostname;
+    if (!["localhost", "127.0.0.1"].includes(host)) return null;
+  } catch {
+    return null;
+  }
+  const { DEV_SELLER_SLUG: slug, DEV_SELLER_PHONE: phone, DEV_SELLER_PASSWORD: password } = env;
+  return slug && phone && password ? { slug, phone, password } : null;
+};
+
 const secret = () => {
   const value = process.env.SESSION_SECRET;
   if (process.env.NODE_ENV === "production" && (!value || value.length < 32)) {

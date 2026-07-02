@@ -10,9 +10,10 @@ import {
   createAdminSession,
   createRepSession,
   createSellerSession,
+  developmentSellerLogin,
   secureEqual,
 } from "@/lib/auth";
-import { adminLoginSchema, firstError, repLoginSchema, sellerLoginSchema } from "@/lib/validation";
+import { adminLoginSchema, firstError, normalizePhone, repLoginSchema, sellerLoginSchema } from "@/lib/validation";
 import { REP_TERMS_VERSION } from "@/lib/rep-terms";
 import { rateLimited } from "@/lib/rate-limit";
 
@@ -26,8 +27,16 @@ export async function sellerLogin(_: AuthState, formData: FormData): Promise<Aut
   const parsed = sellerLoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
-  const seller = await db.seller.findUnique({ where: { phone: parsed.data.phone } });
-  if (!seller || !(await compare(parsed.data.password, seller.passwordHash))) {
+  const dev = developmentSellerLogin();
+  const devMatch = Boolean(
+    dev &&
+    secureEqual(parsed.data.phone, normalizePhone(dev.phone)) &&
+    secureEqual(parsed.data.password, dev.password),
+  );
+  const seller = await db.seller.findUnique({
+    where: devMatch ? { slug: dev!.slug } : { phone: parsed.data.phone },
+  });
+  if (!seller || (!devMatch && !(await compare(parsed.data.password, seller.passwordHash)))) {
     return { error: "رقم الموبايل أو كلمة المرور غير صحيحة" };
   }
 

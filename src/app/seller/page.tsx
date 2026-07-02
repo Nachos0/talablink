@@ -33,6 +33,7 @@ export default async function SellerPage() {
         bannerText: seller.bannerText,
         bannerEmoji: seller.bannerEmoji,
         bannerColor: seller.bannerColor,
+        catalogTheme: seller.catalogTheme,
         cardStyle: seller.cardStyle,
         primaryColor: seller.primaryColor,
         isActive: seller.isActive,

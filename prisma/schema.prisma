@@ -85,6 +85,7 @@ model Seller {
   bannerText             String?
   bannerEmoji            String?
   bannerColor            String             @default("#18181b")
+  catalogTheme           String             @default("default")
   cardStyle              String             @default("classic")
   primaryColor           String?
   phone                  String             @unique

@@ -5,14 +5,20 @@ import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Bike,
+  CheckCircle2,
+  Clock3,
   Grid2X2,
+  Heart,
   ImageIcon,
   MessageCircleMore,
   Minus,
   PackageOpen,
   Plus,
   Rows2,
+  Search,
   ShoppingBag,
+  Star,
   Store as StoreIcon,
   Trash2,
 } from "lucide-react";
@@ -53,11 +59,13 @@ type CatalogProps = {
     bannerText: string | null;
     bannerEmoji: string | null;
     bannerColor: string;
+    catalogTheme: string;
     cardStyle: string;
     primaryColor: string | null;
   };
   categories: { id: string; name: string }[];
   products: CatalogProduct[];
+  orderThankYou?: boolean;
 };
 
 const currentPrice = (product: CatalogProduct) =>
@@ -89,6 +97,7 @@ function ProductCard({
   openDetails,
   featured = false,
   featuredIndex = 0,
+  theme,
 }: {
   product: CatalogProduct;
   style: string;
@@ -97,10 +106,82 @@ function ProductCard({
   openDetails: (product: CatalogProduct) => void;
   featured?: boolean;
   featuredIndex?: number;
+  theme: string;
 }) {
+  const [liked, setLiked] = useState(false);
   const horizontal = style === "horizontal" || style === "compact";
   const minimal = style === "minimal" || style === "editorial";
   const featuredWidth = "w-[78vw] max-w-80 sm:w-80";
+  const quantityControl = (
+    <div className={`theme-quantity theme-quantity-${theme}`} onClick={(event) => event.stopPropagation()}>
+      <button onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></button>
+      <strong>{quantity}</strong>
+      <button onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></button>
+    </div>
+  );
+
+  if (theme === "fashion") {
+    const discount = product.offerPrice ? Math.round((1 - product.offerPrice / product.price) * 100) : 0;
+    return (
+      <article
+        className={`fashion-product ${featured ? `best-seller-card ${featuredWidth} shrink-0 snap-start` : ""}`}
+        style={featured ? { animationDelay: `${Math.min(featuredIndex, 5) * 55}ms` } : undefined}
+      >
+        <button className="fashion-product-media" onClick={() => openDetails(product)} aria-label={`عرض تفاصيل ${product.name}`}>
+          <ProductImage src={product.imageUrl} name={product.name} className="aspect-[3/4]" />
+          {discount > 0 && <span className="fashion-sale">-{discount}%</span>}
+          {!product.isAvailable && <span className="fashion-sold-out">نفد</span>}
+        </button>
+        <button
+          className={`fashion-heart ${liked ? "fashion-heart-active" : ""}`}
+          onClick={() => setLiked((value) => !value)}
+          aria-label={liked ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
+          aria-pressed={liked}
+        >
+          <Heart />
+        </button>
+        <button className="fashion-product-name" onClick={() => openDetails(product)}>{product.name}</button>
+        <div className="fashion-product-buy">
+          <Price product={product} />
+          {quantity ? quantityControl : (
+            <button disabled={!product.isAvailable} onClick={() => update(product.id, 1)} aria-label={`إضافة ${product.name}`}>
+              <ShoppingBag />
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  }
+
+  if (theme === "menu") {
+    return (
+      <article
+        className={`menu-product ${featured ? `best-seller-card ${featuredWidth} shrink-0 snap-start` : ""}`}
+        style={featured ? { animationDelay: `${Math.min(featuredIndex, 5) * 55}ms` } : undefined}
+      >
+        <button className="menu-product-media" onClick={() => openDetails(product)} aria-label={`عرض تفاصيل ${product.name}`}>
+          <ProductImage src={product.imageUrl} name={product.name} className="h-full min-h-36" />
+          {product.isBestSeller && <span>الأكثر طلباً</span>}
+          {!product.isAvailable && <i>غير متوفر</i>}
+        </button>
+        <div className="menu-product-copy">
+          <button onClick={() => openDetails(product)}>
+            <h3>{product.name}</h3>
+            {product.description && <p>{product.description}</p>}
+          </button>
+          <div className="menu-product-buy">
+            <Price product={product} />
+            {quantity ? quantityControl : (
+              <button disabled={!product.isAvailable} onClick={() => update(product.id, 1)} aria-label={`إضافة ${product.name}`}>
+                <Plus />
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   const controls = !quantity ? (
     <Button className={minimal ? "size-9 rounded-full p-0" : "w-full"} variant="secondary" disabled={!product.isAvailable} onClick={() => update(product.id, 1, true)} aria-label={`إضافة ${product.name}`}><Plus />{!minimal && " إضافة"}</Button>
   ) : (
@@ -125,7 +206,7 @@ function ProductCard({
         }
       }}
       aria-label={`عرض تفاصيل ${product.name}`}
-      className={`catalog-card group cursor-pointer ${horizontal ? "grid grid-cols-[9rem_1fr] sm:grid-cols-[13rem_1fr]" : ""} ${minimal ? "catalog-card-minimal" : ""} ${featured ? `best-seller-card ${featuredWidth} shrink-0 snap-start` : ""}`}
+      className={`catalog-card catalog-card-${theme} ${horizontal ? "catalog-card-horizontal grid grid-cols-[9rem_1fr] sm:grid-cols-[13rem_1fr]" : "catalog-card-vertical"} group cursor-pointer ${minimal ? "catalog-card-minimal" : ""} ${featured ? `best-seller-card ${featuredWidth} shrink-0 snap-start` : ""}`}
       style={featured ? { animationDelay: `${Math.min(featuredIndex, 5) * 55}ms` } : undefined}
     >
       <div className="relative overflow-hidden">
@@ -145,20 +226,26 @@ function ProductCard({
   );
 }
 
-export function Catalog({ seller, categories, products }: CatalogProps) {
+export function Catalog({ seller, categories, products, orderThankYou = false }: CatalogProps) {
   const [activeCategory, setActiveCategory] = useState("all");
   const [columns, setColumns] = useState<1 | 2>(2);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [customer, setCustomer] = useState({ name: "", area: "", landmark: "" });
+  const [query, setQuery] = useState("");
   const bestSellerRail = useRef<HTMLDivElement>(null);
 
   const chooseColumns = (value: 1 | 2) => {
     setColumns(value);
   };
-  const visibleProducts = activeCategory === "all" ? products : products.filter((product) => product.categoryId === activeCategory);
+  const visibleProducts = products.filter((product) =>
+    (activeCategory === "all" || product.categoryId === activeCategory) &&
+    (!query || `${product.name} ${product.description || ""}`.toLowerCase().includes(query.toLowerCase())),
+  );
   const bestSellers = products.filter((product) => product.isBestSeller && product.isAvailable);
+  const suggestedProduct = bestSellers[0] || products.find((product) => product.isAvailable);
+  const theme = ["fashion", "menu"].includes(seller.catalogTheme) ? seller.catalogTheme : "default";
   const horizontalCards = seller.cardStyle === "horizontal" || seller.cardStyle === "compact";
   const cart = products.filter((product) => quantities[product.id] > 0);
   const itemCount = cart.reduce((total, product) => total + quantities[product.id], 0);
@@ -186,22 +273,65 @@ export function Catalog({ seller, categories, products }: CatalogProps) {
   const slide = (direction: number) => bestSellerRail.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
 
   return (
-    <div className="min-h-[100dvh] bg-background" style={{ "--primary": seller.primaryColor || "#2557d6" } as React.CSSProperties}>
-      <header className="border-b bg-card">
-        <div className="shell flex min-h-24 items-center gap-4 py-4">
-          {seller.logoUrl ? <img src={seller.logoUrl} alt="" className="size-16 rounded-2xl border object-cover" /> : <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><StoreIcon className="size-7" /></span>}
-          <div className="min-w-0 flex-1"><h1 className="truncate text-xl font-extrabold sm:text-2xl">{seller.name}</h1>{seller.description && <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{seller.description}</p>}</div>
-          {itemCount > 0 && <Button variant="outline" className="hidden sm:inline-flex" onClick={() => setCartOpen(true)}><ShoppingBag /> السلة <Badge>{itemCount}</Badge></Button>}
-        </div>
-      </header>
+    <div
+      className={`catalog-page catalog-theme-${theme} min-h-[100dvh] bg-background`}
+      style={{
+        "--primary": seller.primaryColor || "#2557d6",
+        "--primary-foreground": contrastText(seller.primaryColor || "#2557d6"),
+      } as React.CSSProperties}
+    >
+      {theme === "fashion" ? (
+        <header className="fashion-header">
+          <div className="fashion-promo">وصل حديثاً <span /> اطلب مباشرة عبر واتساب</div>
+          <div className="fashion-nav shell">
+            <button className="fashion-search" aria-label="البحث"><Search /></button>
+            <div className="fashion-brand">
+              {seller.logoUrl && <img src={seller.logoUrl} alt="" />}
+              <strong>{seller.name}</strong>
+            </div>
+            <button className="fashion-cart" onClick={() => itemCount && setCartOpen(true)} aria-label="السلة"><ShoppingBag />{itemCount > 0 && <b>{itemCount}</b>}</button>
+          </div>
+          <div className="fashion-search-bar shell">
+            <Search />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحثي عن منتج" aria-label="البحث في المنتجات" />
+          </div>
+        </header>
+      ) : theme === "menu" ? (
+        <header className="menu-hero" style={{ backgroundColor: seller.bannerColor }}>
+          <img src={seller.bannerType === "image" && seller.bannerUrl ? seller.bannerUrl : "/themes/restaurant-hero.png"} alt="" className="menu-hero-image" />
+          <div className="menu-hero-shade" />
+          <div className="menu-hero-top shell">
+            {seller.logoUrl ? <img src={seller.logoUrl} alt="" /> : <span><StoreIcon /></span>}
+            <button onClick={() => itemCount && setCartOpen(true)} aria-label="سلة الطلب"><ShoppingBag />{itemCount > 0 && <b>{itemCount}</b>}</button>
+          </div>
+          <div className="menu-hero-copy shell">
+            <p>{seller.bannerType === "text" ? seller.bannerText || "أهلاً وسهلاً" : "منيو اليوم"}</p>
+            <h1>{seller.name}</h1>
+            {seller.description && <span>{seller.description}</span>}
+            <div className="menu-service-row">
+              <small><Clock3 /> مفتوح للطلبات</small>
+              <small><Bike /> اطلب عبر واتساب</small>
+              <small><Star /> أطباق مختارة</small>
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header className="catalog-header">
+          <div className="catalog-brand-shell shell">
+            {seller.logoUrl ? <img src={seller.logoUrl} alt="" className="catalog-logo" /> : <span className="catalog-logo-fallback"><StoreIcon /></span>}
+            <div className="min-w-0 flex-1"><h1>{seller.name}</h1>{seller.description && <p>{seller.description}</p>}</div>
+            {itemCount > 0 && <Button variant="outline" className="hidden sm:inline-flex" onClick={() => setCartOpen(true)}><ShoppingBag /> السلة <Badge>{itemCount}</Badge></Button>}
+          </div>
+        </header>
+      )}
 
-      <main className="pb-28 sm:pb-16">
-        {seller.bannerType === "image" && seller.bannerUrl && (
+      <main className="catalog-main pb-28 sm:pb-16">
+        {theme !== "menu" && seller.bannerType === "image" && seller.bannerUrl && (
           <div className="shell pt-5">
             <div className="catalog-banner"><img src={seller.bannerUrl} alt={`بانر ${seller.name}`} /></div>
           </div>
         )}
-        {seller.bannerType === "text" && (
+        {theme !== "menu" && seller.bannerType === "text" && (
           <div className="shell pt-5">
             <div
               className="catalog-text-banner"
@@ -216,25 +346,47 @@ export function Catalog({ seller, categories, products }: CatalogProps) {
           </div>
         )}
 
-        {bestSellers.length > 0 && (
-          <section className="py-9 sm:py-12" aria-labelledby="best-sellers-title">
-            <div className="shell mb-5 flex items-end justify-between gap-4">
-              <div><h2 id="best-sellers-title" className="text-2xl font-black tracking-tight sm:text-3xl">الأكثر مبيعاً</h2><p className="mt-1 text-sm text-muted-foreground">اختيارات الزبائن المفضلة</p></div>
-              {bestSellers.length > 1 && <div className="flex gap-2" dir="ltr"><Button size="icon" variant="outline" onClick={() => slide(-1)} aria-label="السابق"><ArrowLeft /></Button><Button size="icon" variant="outline" onClick={() => slide(1)} aria-label="التالي"><ArrowRight /></Button></div>}
-            </div>
-            <div ref={bestSellerRail} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-[max(1rem,calc((100vw-80rem)/2+2rem))] pb-4">
-              {bestSellers.map((product, index) => <ProductCard key={product.id} product={product} style="classic" quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} featured featuredIndex={index} />)}
+        {orderThankYou && (
+          <section className="shell pt-5" aria-labelledby="order-thanks-title">
+            <div className="order-thanks">
+              <div className="order-thanks-copy">
+                <span className="order-thanks-icon"><CheckCircle2 /></span>
+                <div>
+                  <p>شكراً لطلبكم</p>
+                  <h2 id="order-thanks-title">سعداء إنكم اخترتونا</h2>
+                  <span>نتمنى طلبكم عجبكم. هذا اختيار ثاني يمكن يناسبكم.</span>
+                </div>
+              </div>
+              {suggestedProduct && (
+                <button className="order-thanks-product" onClick={() => setSelectedProduct(suggestedProduct)}>
+                  <ProductImage src={suggestedProduct.imageUrl} name={suggestedProduct.name} className="size-20 rounded-xl" />
+                  <span><small>اختيار مقترح</small><strong>{suggestedProduct.name}</strong><b>{formatPrice(currentPrice(suggestedProduct))}</b></span>
+                  <ArrowLeft />
+                </button>
+              )}
             </div>
           </section>
         )}
 
-        <section className={`shell ${bestSellers.length ? "pt-1" : "pt-7"}`}>
-          <div className="mb-6 flex items-center gap-3">
-            <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1">
-              <Button variant={activeCategory === "all" ? "default" : "secondary"} className="rounded-full" onClick={() => setActiveCategory("all")}>الكل</Button>
-              {categories.map((category) => <Button key={category.id} variant={activeCategory === category.id ? "default" : "secondary"} className="rounded-full" onClick={() => setActiveCategory(category.id)}>{category.name}</Button>)}
+        {bestSellers.length > 0 && (
+          <section className="catalog-best-sellers py-9 sm:py-12" aria-labelledby="best-sellers-title">
+            <div className="shell mb-5 flex items-end justify-between gap-4">
+              <div><h2 id="best-sellers-title" className="text-2xl font-black tracking-tight sm:text-3xl">الأكثر مبيعاً</h2><p className="mt-1 text-sm text-muted-foreground">اختيارات الزبائن المفضلة</p></div>
+              {bestSellers.length > 1 && <div className="flex gap-2" dir="ltr"><Button size="icon" variant="outline" onClick={() => slide(-1)} aria-label="السابق"><ArrowLeft /></Button><Button size="icon" variant="outline" onClick={() => slide(1)} aria-label="التالي"><ArrowRight /></Button></div>}
             </div>
-            {!horizontalCards && <div className="flex shrink-0 rounded-xl border bg-card p-1" aria-label="عدد الأعمدة">
+            <div ref={bestSellerRail} className={`no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-[max(1rem,calc((100vw-80rem)/2+2rem))] pb-4 ${bestSellers.length === 1 ? "justify-center" : ""}`}>
+              {bestSellers.map((product, index) => <ProductCard key={product.id} product={product} style={theme === "menu" ? "horizontal" : theme === "fashion" ? "minimal" : "classic"} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} featured featuredIndex={index} />)}
+            </div>
+          </section>
+        )}
+
+        <section className={`catalog-menu-section shell ${bestSellers.length ? "pt-1" : "pt-7"}`}>
+          <div className="catalog-category-row mb-6 flex items-center gap-3">
+            <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1">
+              <Button variant={activeCategory === "all" ? "default" : "secondary"} aria-pressed={activeCategory === "all"} className="rounded-full" onClick={() => setActiveCategory("all")}>الكل</Button>
+              {categories.map((category) => <Button key={category.id} variant={activeCategory === category.id ? "default" : "secondary"} aria-pressed={activeCategory === category.id} className="rounded-full" onClick={() => setActiveCategory(category.id)}>{category.name}</Button>)}
+            </div>
+            {theme === "default" && !horizontalCards && <div className="flex shrink-0 rounded-xl border bg-card p-1" aria-label="عدد الأعمدة">
               <button onClick={() => chooseColumns(1)} className={`grid size-9 place-items-center rounded-lg transition-colors ${columns === 1 ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`} aria-label="عمود واحد" aria-pressed={columns === 1}><Rows2 className="size-4" /></button>
               <button onClick={() => chooseColumns(2)} className={`grid size-9 place-items-center rounded-lg transition-colors ${columns === 2 ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`} aria-label="عمودان" aria-pressed={columns === 2}><Grid2X2 className="size-4" /></button>
             </div>}
@@ -243,20 +395,30 @@ export function Catalog({ seller, categories, products }: CatalogProps) {
           {!visibleProducts.length ? (
             <div className="rounded-2xl border border-dashed bg-card py-20 text-center"><ShoppingBag className="mx-auto mb-4 size-8 text-muted-foreground/40" /><p className="font-bold">ماكو منتجات بهالقسم حالياً</p><p className="mt-1 text-sm text-muted-foreground">جرّب قسم ثاني</p></div>
           ) : (
-            <div className={`grid gap-3 sm:gap-5 ${horizontalCards ? "mx-auto max-w-3xl grid-cols-1" : columns === 1 ? "mx-auto max-w-2xl grid-cols-1" : "grid-cols-2"}`}>
-              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} style={seller.cardStyle} quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} />)}
+            <div className={`catalog-products-grid catalog-products-${theme} catalog-product-count-${Math.min(visibleProducts.length, 4)} catalog-columns-${columns} grid ${
+              theme === "menu"
+                ? "mx-auto max-w-4xl grid-cols-1"
+                : theme === "fashion"
+                  ? "grid-cols-2"
+                  : horizontalCards
+                    ? "catalog-horizontal-grid mx-auto max-w-3xl grid-cols-1"
+                    : columns === 1
+                      ? "mx-auto max-w-2xl grid-cols-1"
+                      : "grid-cols-2"
+            }`}>
+              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} style={seller.cardStyle} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} />)}
             </div>
           )}
         </section>
       </main>
 
-      {itemCount > 0 && <button onClick={() => setCartOpen(true)} className="fixed inset-x-4 bottom-4 z-40 mx-auto flex h-14 max-w-md items-center justify-between rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-2xl transition-transform duration-150 active:scale-[.98] sm:hidden" aria-label="فتح سلة الطلب">
+      {itemCount > 0 && <button onClick={() => setCartOpen(true)} className={`catalog-floating-cart catalog-floating-cart-${theme} fixed inset-x-4 bottom-4 z-40 mx-auto flex h-14 max-w-md items-center justify-between bg-primary px-5 font-bold text-primary-foreground transition-transform duration-150 active:scale-[.98] sm:hidden`} aria-label="فتح سلة الطلب">
         <span className="flex items-center gap-2"><ShoppingBag className="size-5" /> السلة {itemCount > 0 && <span className="grid size-6 place-items-center rounded-full bg-primary-foreground text-xs text-primary">{itemCount}</span>}</span>
         <span>{formatPrice(total)}</span>
       </button>}
 
       <Sheet open={cartOpen && itemCount > 0} onOpenChange={setCartOpen}>
-        <SheetContent side="left">
+        <SheetContent side="left" className={`catalog-cart-sheet catalog-cart-sheet-${theme}`}>
           <SheetHeader><SheetTitle>سلة الطلب</SheetTitle><SheetDescription>{itemCount ? `${itemCount} قطعة جاهزة للإرسال` : "أضف المنتجات التي تريدها"}</SheetDescription></SheetHeader>
           {!cart.length ? (
             <div className="grid flex-1 place-items-center text-center"><div><span className="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-muted text-muted-foreground"><ShoppingBag className="size-7" /></span><p className="font-bold">السلة فارغة</p><p className="mt-1 text-sm text-muted-foreground">اختار شي يعجبك ونضيفه هنا</p></div></div>
@@ -287,9 +449,9 @@ export function Catalog({ seller, categories, products }: CatalogProps) {
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
         {selectedProduct && (
-          <DialogContent className="max-w-3xl overflow-hidden p-0">
-            <div className="grid md:grid-cols-[1.05fr_.95fr]">
-              <div className="relative min-h-72 overflow-hidden bg-muted md:min-h-[32rem]">
+          <DialogContent className={`product-dialog product-dialog-${theme} max-w-3xl overflow-hidden p-0`}>
+            <div className="product-dialog-layout grid md:grid-cols-[1.05fr_.95fr]">
+              <div className="product-dialog-media relative min-h-72 overflow-hidden bg-muted md:min-h-[32rem]">
                 <ProductImage
                   src={selectedProduct.imageUrl}
                   name={selectedProduct.name}
@@ -301,9 +463,9 @@ export function Catalog({ seller, categories, products }: CatalogProps) {
                   </span>
                 )}
               </div>
-              <div className="flex min-h-80 flex-col p-6 sm:p-8">
+              <div className="product-dialog-copy flex min-h-80 flex-col p-6 sm:p-8">
                 <DialogHeader>
-                  <span className="mb-2 flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                  <span className="product-dialog-label mb-2 flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
                     <PackageOpen className="size-3.5" />
                     تفاصيل المنتج
                   </span>

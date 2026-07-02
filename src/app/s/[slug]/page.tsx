@@ -14,8 +14,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return seller ? { title: seller.name, description: seller.description } : {};
 }
 
-export default async function CatalogPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CatalogPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ welcome?: string }>;
+}) {
   const { slug } = await params;
+  const { welcome } = await searchParams;
   const seller = await db.seller.findUnique({
     where: { slug },
     include: {
@@ -46,11 +53,13 @@ export default async function CatalogPage({ params }: { params: Promise<{ slug: 
           bannerText: seller.bannerText,
           bannerEmoji: seller.bannerEmoji,
           bannerColor: seller.bannerColor,
+          catalogTheme: seller.catalogTheme,
           cardStyle: seller.cardStyle,
           primaryColor: seller.primaryColor,
         }}
         categories={seller.categories.map(({ id, name }) => ({ id, name }))}
         products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, isAvailable, isBestSeller, categoryId }) => ({ id, name, description, price, offerPrice, imageUrl: mediaUrl(imageUrl), isAvailable, isBestSeller, categoryId }))}
+        orderThankYou={welcome === "1"}
       />
       <footer className="border-t bg-card py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
     </>

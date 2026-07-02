@@ -17,7 +17,7 @@ import {
   storeSchema,
 } from "../src/lib/validation";
 import { pooledDatabaseUrl, runtimeDatabaseUrl } from "../src/lib/db";
-import { secureEqual } from "../src/lib/auth";
+import { developmentSellerLogin, secureEqual } from "../src/lib/auth";
 import { isRateLimited } from "../src/lib/rate-limit";
 import { contrastText, mediaUrl } from "../src/lib/utils";
 import { validUpload } from "../src/app/api/uploads/route";
@@ -52,6 +52,27 @@ assert.equal(session.port, "5432");
 assert.equal(session.searchParams.get("connection_limit"), "5");
 assert.equal(secureEqual("same", "same"), true);
 assert.equal(secureEqual("same", "different"), false);
+assert.equal(developmentSellerLogin({
+  NODE_ENV: "production",
+  NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+  DEV_SELLER_SLUG: "seller",
+  DEV_SELLER_PHONE: "07701234567",
+  DEV_SELLER_PASSWORD: "password",
+}), null);
+assert.equal(developmentSellerLogin({
+  NODE_ENV: "development",
+  NEXT_PUBLIC_APP_URL: "https://example.com",
+  DEV_SELLER_SLUG: "seller",
+  DEV_SELLER_PHONE: "07701234567",
+  DEV_SELLER_PASSWORD: "password",
+}), null);
+assert.deepEqual(developmentSellerLogin({
+  NODE_ENV: "development",
+  NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+  DEV_SELLER_SLUG: "seller",
+  DEV_SELLER_PHONE: "07701234567",
+  DEV_SELLER_PASSWORD: "password",
+}), { slug: "seller", phone: "07701234567", password: "password" });
 assert.equal(isRateLimited("test", 2, 1000, 0), false);
 assert.equal(isRateLimited("test", 2, 1000, 1), false);
 assert.equal(isRateLimited("test", 2, 1000, 2), true);
@@ -114,11 +135,25 @@ assert.equal(
     bannerText: "هلا بيكم",
     bannerEmoji: "👋",
     bannerColor: "#0f766e",
+    catalogTheme: "menu",
     cardStyle: "classic",
     primaryColor: "#168348",
     isActive: true,
   }).success,
   true,
+);
+assert.equal(
+  storeSchema.safeParse({
+    name: "Test store",
+    whatsappPhone: "07701234567",
+    bannerType: "text",
+    bannerColor: "#0f766e",
+    catalogTheme: "unknown",
+    cardStyle: "classic",
+    primaryColor: "#168348",
+    isActive: true,
+  }).success,
+  false,
 );
 
 const seller = sellerSchema.parse({

@@ -14,7 +14,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function AuthForm({ role }: { role: "seller" | "admin" | "rep" }) {
+export function AuthForm({
+  role,
+  devCredentials,
+}: {
+  role: "seller" | "admin" | "rep";
+  devCredentials?: { phone: string; password: string } | null;
+}) {
   const isSeller = role === "seller";
   const isPhoneLogin = role !== "admin";
   const action =
@@ -105,9 +111,9 @@ export function AuthForm({ role }: { role: "seller" | "admin" | "rep" }) {
             )}
           </Button>
         </form>
-        {process.env.NODE_ENV !== "production" && isPhoneLogin && (
+        {isSeller && devCredentials && (
           <p className="mt-5 text-center text-xs text-muted-foreground">
-            حساب التجربة: {isSeller ? "07701234567" : "07901234567"} / demo1234
+            حساب التطوير المحلي: {devCredentials.phone} / {devCredentials.password}
           </p>
         )}
       </CardContent>

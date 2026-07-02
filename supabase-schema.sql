@@ -40,6 +40,7 @@ CREATE TABLE "Seller" (
     "bannerText" TEXT,
     "bannerEmoji" TEXT,
     "bannerColor" TEXT NOT NULL DEFAULT '#18181b',
+    "catalogTheme" TEXT NOT NULL DEFAULT 'default',
     "cardStyle" TEXT NOT NULL DEFAULT 'classic',
     "primaryColor" TEXT,
     "phone" TEXT NOT NULL,
@@ -295,6 +296,7 @@ ALTER TABLE "Product" ADD CONSTRAINT "Product_sellerId_fkey" FOREIGN KEY ("selle
 ALTER TABLE "Product" ADD CONSTRAINT "Product_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "Seller" ADD CONSTRAINT "Seller_cardStyle_check" CHECK ("cardStyle" IN ('classic', 'minimal', 'horizontal'));
+ALTER TABLE "Seller" ADD CONSTRAINT "Seller_catalogTheme_check" CHECK ("catalogTheme" IN ('default', 'fashion', 'menu'));
 ALTER TABLE "Seller" ADD CONSTRAINT "Seller_bannerType_check" CHECK ("bannerType" IN ('image', 'text'));
 
 ALTER TABLE "Product" ADD CONSTRAINT "Product_offerPrice_check" CHECK ("offerPrice" IS NULL OR ("offerPrice" > 0 AND "offerPrice" < "price"));
