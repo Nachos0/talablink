@@ -89,6 +89,7 @@ export const productSchema = z.object({
     .transform((value) => value === "" || value == null ? null : value),
   imageUrl: optionalMediaUrl.transform((value) => value || null),
   imageUrls: z.array(mediaUrl).max(8, "تقدر تضيف لحد 8 صور").default([]),
+  sizes: z.array(z.string().trim().min(1).max(30)).max(20, "تقدر تضيف لحد 20 مقاس").default([]).transform((values) => [...new Set(values)]),
   categoryId: optionalText,
   sortOrder: z.coerce.number().int().min(0).default(0),
   isAvailable: z.coerce.boolean().default(false),

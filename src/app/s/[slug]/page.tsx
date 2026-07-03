@@ -59,9 +59,9 @@ export default async function CatalogPage({
           primaryColor: seller.primaryColor,
         }}
         categories={seller.categories.map(({ id, name }) => ({ id, name }))}
-        products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, imageUrls, isAvailable, trackStock, stock, isBestSeller, categoryId }) => {
+        products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, imageUrls, sizes, isAvailable, trackStock, stock, isBestSeller, categoryId }) => {
           const images = [...new Set([imageUrl, ...imageUrls].filter(Boolean))].map((url) => mediaUrl(url)!);
-          return { id, name, description, price, offerPrice, imageUrl: images[0] || null, imageUrls: images, isAvailable: canOrder({ isAvailable, trackStock, stock }), trackStock, stock, isBestSeller, categoryId };
+          return { id, name, description, price, offerPrice, imageUrl: images[0] || null, imageUrls: images, sizes, isAvailable: canOrder({ isAvailable, trackStock, stock }), trackStock, stock, isBestSeller, categoryId };
         })}
         orderThankYou={welcome === "1"}
       />

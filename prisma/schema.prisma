@@ -256,6 +256,7 @@ model Product {
   offerPrice   Int?
   imageUrl     String?
   imageUrls    String[]  @default([])
+  sizes        String[]  @default([])
   isAvailable  Boolean   @default(true)
   trackStock   Boolean   @default(false)
   stock        Int       @default(0)

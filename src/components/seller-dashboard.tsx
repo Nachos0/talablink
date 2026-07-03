@@ -56,6 +56,7 @@ type Product = {
   offerPrice: number | null;
   imageUrl: string | null;
   imageUrls: string[];
+  sizes: string[];
   isAvailable: boolean;
   trackStock: boolean;
   stock: number;
@@ -94,6 +95,7 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [offerEnabled, setOfferEnabled] = useState(Boolean(product?.offerPrice && product.offerPrice > 0));
+  const [sizesText, setSizesText] = useState(product?.sizes.join(", ") || "");
   const [pending, startTransition] = useTransition();
   const form = useForm<ProductInput, unknown, ProductOutput>({
     resolver: zodResolver(productSchema),
@@ -105,6 +107,7 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
       offerPrice: product?.offerPrice && product.offerPrice > 0 ? product.offerPrice : "",
       imageUrl: product?.imageUrl || "",
       imageUrls: product?.imageUrls.length ? product.imageUrls : product?.imageUrl ? [product.imageUrl] : [],
+      sizes: product?.sizes || [],
       categoryId: product?.categoryId || "",
       sortOrder: product?.sortOrder ?? 0,
       isAvailable: product?.isAvailable ?? true,
@@ -121,6 +124,7 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
   const submit = form.handleSubmit((values) => startTransition(async () => {
     const result = await saveProduct({
       ...values,
+      sizes: sizesText.split(/[,،]/).map((size) => size.trim()).filter(Boolean),
       offerPrice: offerEnabled ? values.offerPrice : null,
     });
     if (result.error) return setError(result.error);
@@ -132,7 +136,10 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setOfferEnabled(Boolean(product?.offerPrice && product.offerPrice > 0));
+        if (next) {
+          setOfferEnabled(Boolean(product?.offerPrice && product.offerPrice > 0));
+          setSizesText(product?.sizes.join(", ") || "");
+        }
       }}
     >
       <span className="contents" onClick={() => setOpen(true)}>{trigger}</span>
@@ -157,6 +164,7 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
           </label>
           <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
           <div className="field-group"><Label>القسم</Label><select className="h-11 rounded-xl border bg-background px-3 text-sm" {...form.register("categoryId")}><option value="">بدون قسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
+          <div className="field-group"><Label>المقاسات</Label><Input value={sizesText} onChange={(event) => setSizesText(event.target.value)} placeholder="مثلاً: S, M, L, XL" dir="ltr" /><p className="text-xs text-muted-foreground">اختياري — افصل المقاسات بفاصلة.</p></div>
           <MultiUploadField value={imageUrls} onChange={value => form.setValue("imageUrls", value, { shouldValidate: true })} />
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">متوفر</span><span className="text-xs text-muted-foreground">الزبون يكدر يضيفه للسلة</span></span><Switch checked={Boolean(isAvailable)} onCheckedChange={(value) => form.setValue("isAvailable", value)} /></label>
           <div className={`rounded-xl border p-3.5 transition-colors duration-200 ${trackStock ? "border-primary/40 bg-primary/5" : ""}`}>

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { contrastText, formatPrice } from "@/lib/utils";
 import { atStockLimit, nextQuantity } from "@/lib/inventory";
+import { decodeOrder, encodeOrder } from "@/lib/order-link";
 
 type CatalogProduct = {
   id: string;
@@ -45,6 +46,7 @@ type CatalogProduct = {
   offerPrice: number | null;
   imageUrl: string | null;
   imageUrls: string[];
+  sizes: string[];
   isAvailable: boolean;
   trackStock: boolean;
   stock: number;
@@ -80,11 +82,10 @@ function ProductImage({ src, name, className = "aspect-[4/3]" }: { src: string |
   return <img src={src} alt={name} onError={() => setFailed(true)} className={`w-full object-cover ${className}`} />;
 }
 
-function ProductGallery({ product }: { product: CatalogProduct }) {
+function ProductGallery({ product, active, onChange }: { product: CatalogProduct; active: number; onChange: (index: number) => void }) {
   const images = product.imageUrls.length ? product.imageUrls : product.imageUrl ? [product.imageUrl] : [];
-  const [active, setActive] = useState(0);
   const touchStart = useRef(0);
-  const move = (change: number) => setActive((current) => (current + change + images.length) % images.length);
+  const move = (change: number) => onChange((active + change + images.length) % images.length);
 
   return (
     <div
@@ -95,7 +96,7 @@ function ProductGallery({ product }: { product: CatalogProduct }) {
         if (Math.abs(distance) > 40) move(distance > 0 ? -1 : 1);
       }}
     >
-      <ProductImage key={images[active]} src={images[active] || null} name={`${product.name} ${active + 1}`} className="absolute inset-0 h-full" />
+      <ProductImage key={images[active]} src={images[active] || null} name={`${product.name} ${active + 1}`} className="absolute inset-0 h-full scale-[1.333] object-center" />
       {images.length > 1 && (
         <>
           <button className="absolute start-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95" onClick={() => move(-1)} aria-label="الصورة السابقة"><ArrowRight /></button>
@@ -103,7 +104,7 @@ function ProductGallery({ product }: { product: CatalogProduct }) {
           <span className="absolute end-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">{active + 1} / {images.length}</span>
           <div className="absolute inset-x-3 bottom-3 z-10 flex justify-center gap-2 overflow-x-auto">
             {images.map((image, index) => (
-              <button key={image} onClick={() => setActive(index)} className={`size-12 shrink-0 overflow-hidden rounded-lg border-2 bg-muted transition-[border-color,transform] duration-150 active:scale-95 ${active === index ? "border-white" : "border-transparent opacity-75"}`} aria-label={`عرض الصورة ${index + 1}`} aria-pressed={active === index}>
+              <button key={image} onClick={() => onChange(index)} className={`size-12 shrink-0 overflow-hidden rounded-lg border-2 bg-muted transition-[border-color,transform] duration-150 active:scale-95 ${active === index ? "border-white" : "border-transparent opacity-75"}`} aria-label={`عرض الصورة ${index + 1}`} aria-pressed={active === index}>
                 <img src={image} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
@@ -154,6 +155,7 @@ function ProductCard({
   const horizontal = style === "horizontal" || style === "compact";
   const minimal = style === "minimal" || style === "editorial";
   const featuredWidth = "w-[78vw] max-w-80 sm:w-80";
+  const add = (showCart = false) => product.sizes.length ? openDetails(product) : update(product.id, 1, showCart);
   const quantityControl = (
     <div className={`theme-quantity theme-quantity-${theme}`} onClick={(event) => event.stopPropagation()}>
       <button onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></button>
@@ -186,7 +188,7 @@ function ProductCard({
         <div className="fashion-product-buy">
           <Price product={product} />
           {quantity ? quantityControl : (
-            <button disabled={!product.isAvailable} onClick={() => update(product.id, 1)} aria-label={`إضافة ${product.name}`}>
+            <button disabled={!product.isAvailable} onClick={() => add()} aria-label={`إضافة ${product.name}`}>
               <ShoppingBag />
             </button>
           )}
@@ -214,7 +216,7 @@ function ProductCard({
           <div className="menu-product-buy">
             <Price product={product} />
             {quantity ? quantityControl : (
-              <button disabled={!product.isAvailable} onClick={() => update(product.id, 1)} aria-label={`إضافة ${product.name}`}>
+              <button disabled={!product.isAvailable} onClick={() => add()} aria-label={`إضافة ${product.name}`}>
                 <Plus />
               </button>
             )}
@@ -225,7 +227,7 @@ function ProductCard({
   }
 
   const controls = !quantity ? (
-    <Button className={minimal ? "size-9 rounded-full p-0" : "w-full"} variant="secondary" disabled={!product.isAvailable} onClick={() => update(product.id, 1, true)} aria-label={`إضافة ${product.name}`}><Plus />{!minimal && " إضافة"}</Button>
+    <Button className={minimal ? "size-9 rounded-full p-0" : "w-full"} variant="secondary" disabled={!product.isAvailable} onClick={() => add(true)} aria-label={`إضافة ${product.name}`}><Plus />{!minimal && " إضافة"}</Button>
   ) : (
     <div className={`flex items-center justify-between rounded-xl bg-primary text-primary-foreground ${minimal ? "h-9 w-20" : "h-11"}`}>
       <button className={`grid h-full place-items-center active:scale-95 ${minimal ? "w-8" : "w-11"}`} onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus className="size-4" /></button>
@@ -273,10 +275,60 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
   const [columns, setColumns] = useState<1 | 2>(2);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
+  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedImage, setSelectedImage] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [choices, setChoices] = useState<Record<string, { size: string; imageIndex: number }>>({});
   const [customer, setCustomer] = useState({ name: "", area: "", landmark: "" });
+  const [catalogUrl, setCatalogUrl] = useState("");
   const [query, setQuery] = useState("");
   const bestSellerRail = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setCatalogUrl(`${window.location.origin}${window.location.pathname}`);
+      const payload = decodeOrder(new URLSearchParams(window.location.search).get("order"));
+      if (!payload) return;
+      const restoredQuantities: Record<string, number> = {};
+      const restoredChoices: Record<string, { size: string; imageIndex: number }> = {};
+      for (const item of payload.items) {
+        const product = products.find((candidate) => candidate.id === item.id);
+        if (!product?.isAvailable || (product.sizes.length && !product.sizes.includes(item.size))) continue;
+        restoredQuantities[item.id] = nextQuantity(product, 0, item.quantity);
+        restoredChoices[item.id] = {
+          size: product.sizes.length ? item.size : "",
+          imageIndex: Math.min(item.imageIndex, Math.max(0, product.imageUrls.length - 1)),
+        };
+      }
+      if (Object.keys(restoredQuantities).length) {
+        setQuantities(restoredQuantities);
+        setChoices(restoredChoices);
+        setCustomer(payload.customer);
+        setCartOpen(true);
+      }
+    });
+    return () => { active = false; };
+  }, [products]);
+
+  const openProduct = (product: CatalogProduct) => {
+    setSelectedSize(choices[product.id]?.size || "");
+    setSelectedImage(choices[product.id]?.imageIndex || 0);
+    setSelectedProduct(product);
+  };
+  const chooseSize = (size: string) => {
+    setSelectedSize(size);
+    if (selectedProduct && quantities[selectedProduct.id]) {
+      setChoices((current) => ({ ...current, [selectedProduct.id]: { size, imageIndex: selectedImage } }));
+    }
+  };
+  const chooseImage = (imageIndex: number) => {
+    setSelectedImage(imageIndex);
+    if (selectedProduct && quantities[selectedProduct.id]) {
+      setChoices((current) => ({ ...current, [selectedProduct.id]: { size: selectedSize, imageIndex } }));
+    }
+  };
 
   const chooseColumns = (value: 1 | 2) => {
     setColumns(value);
@@ -305,16 +357,34 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
     }
   };
 
-  const message = useMemo(() => [
-    "مرحباً، أريد أطلب:",
-    "",
-    ...cart.map((product) => `• ${product.name} × ${quantities[product.id]} = ${formatPrice(currentPrice(product) * quantities[product.id])}`),
-    "",
-    `المجموع: ${formatPrice(total)}`,
-    `الاسم: ${customer.name}`,
-    `المنطقة: ${customer.area}`,
-    `أقرب نقطة دالة: ${customer.landmark}`,
-  ].join("\n"), [cart, quantities, total, customer]);
+  const message = useMemo(() => {
+    const items = cart.map((product) => ({
+      id: product.id,
+      quantity: quantities[product.id],
+      size: choices[product.id]?.size || "",
+      imageIndex: choices[product.id]?.imageIndex || 0,
+    }));
+    const orderUrl = catalogUrl ? `${catalogUrl}?order=${encodeOrder({ items, customer })}` : "";
+    return [
+      "مرحباً، أريد أطلب:",
+      "",
+      ...cart.flatMap((product) => {
+        const choice = choices[product.id];
+        const image = product.imageUrls[choice?.imageIndex || 0] || product.imageUrl;
+        return [
+          `• ${product.name} × ${quantities[product.id]} = ${formatPrice(currentPrice(product) * quantities[product.id])}`,
+          ...(choice?.size ? [`  المقاس: ${choice.size}`] : []),
+          ...(image && catalogUrl ? [`  الصورة: ${new URL(image, catalogUrl).href}`] : []),
+        ];
+      }),
+      "",
+      `المجموع: ${formatPrice(total)}`,
+      `الاسم: ${customer.name}`,
+      `المنطقة: ${customer.area}`,
+      `أقرب نقطة دالة: ${customer.landmark}`,
+      ...(orderUrl ? ["", `رابط الطلب: ${orderUrl}`] : []),
+    ].join("\n");
+  }, [cart, quantities, choices, total, customer, catalogUrl]);
 
   const openWhatsApp = () => window.open(`https://wa.me/${seller.whatsappPhone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   const slide = (direction: number) => bestSellerRail.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
@@ -405,7 +475,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                 </div>
               </div>
               {suggestedProduct && (
-                <button className="order-thanks-product" onClick={() => setSelectedProduct(suggestedProduct)}>
+                <button className="order-thanks-product" onClick={() => openProduct(suggestedProduct)}>
                   <ProductImage src={suggestedProduct.imageUrl} name={suggestedProduct.name} className="size-20 rounded-xl" />
                   <span><small>اختيار مقترح</small><strong>{suggestedProduct.name}</strong><b>{formatPrice(currentPrice(suggestedProduct))}</b></span>
                   <ArrowLeft />
@@ -422,7 +492,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
               {bestSellers.length > 1 && <div className="flex gap-2" dir="ltr"><Button size="icon" variant="outline" onClick={() => slide(-1)} aria-label="السابق"><ArrowLeft /></Button><Button size="icon" variant="outline" onClick={() => slide(1)} aria-label="التالي"><ArrowRight /></Button></div>}
             </div>
             <div ref={bestSellerRail} className={`no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-[max(1rem,calc((100vw-80rem)/2+2rem))] pb-4 ${bestSellers.length === 1 ? "justify-center" : ""}`}>
-              {bestSellers.map((product, index) => <ProductCard key={product.id} product={product} style={theme === "menu" ? "horizontal" : theme === "fashion" ? "minimal" : "classic"} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} featured featuredIndex={index} />)}
+              {bestSellers.map((product, index) => <ProductCard key={product.id} product={product} style={theme === "menu" ? "horizontal" : theme === "fashion" ? "minimal" : "classic"} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={openProduct} featured featuredIndex={index} />)}
             </div>
           </section>
         )}
@@ -453,7 +523,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                       ? "mx-auto max-w-2xl grid-cols-1"
                       : "grid-cols-2"
             }`}>
-              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} style={seller.cardStyle} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={setSelectedProduct} />)}
+              {visibleProducts.map((product) => <ProductCard key={product.id} product={product} style={seller.cardStyle} theme={theme} quantity={quantities[product.id] || 0} update={update} openDetails={openProduct} />)}
             </div>
           )}
         </section>
@@ -472,17 +542,21 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
           ) : (
             <>
               <div className="my-6 flex-1 space-y-3 overflow-y-auto pe-1">
-                {cart.map((product) => (
+                {cart.map((product) => {
+                  const choice = choices[product.id];
+                  const image = product.imageUrls[choice?.imageIndex || 0] || product.imageUrl;
+                  return (
                   <div className="flex items-center gap-3 rounded-xl border p-3" key={product.id}>
-                    <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="text-sm text-muted-foreground">{formatPrice(currentPrice(product) * quantities[product.id])}</p></div>
+                    {image && <img src={image} alt="" className="size-12 shrink-0 rounded-lg border object-cover" />}
+                    <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p>{choice?.size && <p className="text-xs font-semibold text-primary">المقاس: {choice.size}</p>}<p className="text-sm text-muted-foreground">{formatPrice(currentPrice(product) * quantities[product.id])}</p></div>
                     <div className="flex items-center gap-2"><Button size="icon" variant="secondary" className="size-8" onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></Button><span className="w-5 text-center font-bold">{quantities[product.id]}</span><Button size="icon" variant="secondary" className="size-8" disabled={atStockLimit(product, quantities[product.id])} onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></Button></div>
                     <Button size="icon" variant="ghost" className="size-8 text-red-600" onClick={() => setQuantities((value) => ({ ...value, [product.id]: 0 }))} aria-label="حذف"><Trash2 /></Button>
                   </div>
-                ))}
+                )})}
                 <div className="grid gap-3 border-t pt-5">
-                  <div className="field-group"><Label htmlFor="customer-name">الاسم</Label><Input id="customer-name" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="اكتب اسمك" /></div>
-                  <div className="field-group"><Label htmlFor="customer-area">المنطقة</Label><Input id="customer-area" value={customer.area} onChange={(e) => setCustomer({ ...customer, area: e.target.value })} placeholder="مثلاً: المنصور" /></div>
-                  <div className="field-group"><Label htmlFor="customer-landmark">أقرب نقطة دالة</Label><Input id="customer-landmark" value={customer.landmark} onChange={(e) => setCustomer({ ...customer, landmark: e.target.value })} placeholder="مثلاً: قرب المجمع" /></div>
+                  <div className="field-group"><Label htmlFor="customer-name">الاسم</Label><Input id="customer-name" maxLength={160} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="اكتب اسمك" /></div>
+                  <div className="field-group"><Label htmlFor="customer-area">المنطقة</Label><Input id="customer-area" maxLength={160} value={customer.area} onChange={(e) => setCustomer({ ...customer, area: e.target.value })} placeholder="مثلاً: المنصور" /></div>
+                  <div className="field-group"><Label htmlFor="customer-landmark">أقرب نقطة دالة</Label><Input id="customer-landmark" maxLength={160} value={customer.landmark} onChange={(e) => setCustomer({ ...customer, landmark: e.target.value })} placeholder="مثلاً: قرب المجمع" /></div>
                 </div>
               </div>
               <div className="-mx-5 -mb-5 border-t bg-card p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">المجموع</span><strong className="text-xl">{formatPrice(total)}</strong></div><Button className="w-full" size="lg" onClick={openWhatsApp}><MessageCircleMore /> اطلب عبر واتساب</Button></div>
@@ -498,7 +572,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
         {selectedProduct && (
           <DialogContent className={`product-dialog product-dialog-${theme} max-w-3xl overflow-hidden p-0`}>
             <div className="product-dialog-layout grid md:grid-cols-[1.05fr_.95fr]">
-              <ProductGallery key={selectedProduct.id} product={selectedProduct} />
+              <ProductGallery product={selectedProduct} active={selectedImage} onChange={chooseImage} />
               <div className="product-dialog-copy flex min-h-80 flex-col p-6 sm:p-8">
                 <DialogHeader>
                   <span className="product-dialog-label mb-2 flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
@@ -515,12 +589,23 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                 <div className="mt-auto border-t pt-6">
                   <Price product={selectedProduct} />
                   {selectedProduct.trackStock && selectedProduct.isAvailable && <p className={`mt-2 text-xs font-semibold ${selectedProduct.stock <= 5 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>{selectedProduct.stock <= 5 ? `باقي ${selectedProduct.stock} فقط` : `${selectedProduct.stock} قطعة متوفرة`}</p>}
+                  {selectedProduct.sizes.length > 0 && (
+                    <div className="mt-5">
+                      <p className="mb-2 text-sm font-bold">اختار المقاس</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedProduct.sizes.map((size) => <button key={size} onClick={() => chooseSize(size)} className={`min-w-12 rounded-xl border px-3 py-2 text-sm font-bold transition-[border-color,background-color,color,transform] duration-150 active:scale-95 ${selectedSize === size ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/50"}`} aria-pressed={selectedSize === size}>{size}</button>)}
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-5">
                     {!quantities[selectedProduct.id] ? (
                       <Button
                         className="h-12 w-full"
-                        disabled={!selectedProduct.isAvailable}
-                        onClick={() => update(selectedProduct.id, 1, true)}
+                        disabled={!selectedProduct.isAvailable || (selectedProduct.sizes.length > 0 && !selectedSize)}
+                        onClick={() => {
+                          setChoices((current) => ({ ...current, [selectedProduct.id]: { size: selectedSize, imageIndex: selectedImage } }));
+                          update(selectedProduct.id, 1, true);
+                        }}
                       >
                         <Plus />
                         إضافة إلى السلة

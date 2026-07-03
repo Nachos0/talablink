@@ -1204,7 +1204,7 @@ html[data-theme="dark"] .catalog-theme-menu .catalog-best-sellers {
   min-height: min(78dvh, 46rem);
 }
 .product-dialog-fashion .product-dialog-media img {
-  object-position: center top;
+  object-position: center;
 }
 .product-dialog-fashion .product-dialog-label {
   border-radius: 0;
