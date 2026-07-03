@@ -21,6 +21,7 @@ import {
   updateSubscription,
 } from "@/app/admin/actions";
 import { formatPrice } from "@/lib/utils";
+import { DEMO_DAYS } from "@/lib/billing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,7 +76,7 @@ const labels: Record<string, string> = {
   verified: "موثّق",
   rejected: "مرفوض",
   pending: "معلّق",
-  trial: "ديمو 3 أيام",
+  trial: `ديمو ${DEMO_DAYS} أيام`,
   active: "فعّال 6 أشهر",
   expired: "منتهي",
   suspended: "موقوف",
@@ -215,13 +216,13 @@ function SubscriptionDialog({
         <DialogHeader>
           <DialogTitle>اشتراك {seller.name}</DialogTitle>
           <DialogDescription>
-            اختر ديمو 3 أيام أو اشتراكاً فعّالاً لمدة 6 أشهر، ويمكنك تعديل
+            اختر ديمو {DEMO_DAYS} أيام أو اشتراكاً فعّالاً لمدة 6 أشهر، ويمكنك تعديل
             تاريخ النهاية أو تجاوز شروط التفعيل.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
           <span className="font-semibold">
-            {seller.subscriptionStatus === "trial" ? "ديمو 3 أيام" : "فعّال 6 أشهر"}
+            {seller.subscriptionStatus === "trial" ? `ديمو ${DEMO_DAYS} أيام` : "فعّال 6 أشهر"}
           </span>
           <strong className="text-primary">
             {seller.subscriptionStatus === "trial" ? "مجاناً" : "٣٥٬٠٠٠ د.ع"}
@@ -529,7 +530,7 @@ export function BillingAdmin({ sellers }: { sellers: BillingSeller[] }) {
                   </TableCell>
                   <TableCell>
                     <p className="text-xs">
-                      {seller.subscriptionStatus === "trial" ? "3 أيام" : "6 أشهر"}
+                      {seller.subscriptionStatus === "trial" ? `${DEMO_DAYS} أيام` : "6 أشهر"}
                     </p>
                     <strong>{formatPrice(seller.pricePaid)}</strong>
                   </TableCell>

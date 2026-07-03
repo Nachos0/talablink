@@ -41,6 +41,7 @@ import {
   type SellerOutput,
 } from "@/lib/validation";
 import { formatPrice } from "@/lib/utils";
+import { DEMO_DAYS } from "@/lib/billing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -295,7 +296,7 @@ function SellerDialog({
                 className="h-11 rounded-xl border bg-background px-3 text-sm"
                 {...form.register("status")}
               >
-                <option value="trial">ديمو 3 أيام</option>
+                <option value="trial">ديمو {DEMO_DAYS} أيام</option>
                 <option value="active">فعّال 6 أشهر</option>
               </select>
             </div>

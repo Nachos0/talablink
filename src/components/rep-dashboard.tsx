@@ -39,6 +39,7 @@ import {
   type SellerOutput,
 } from "@/lib/validation";
 import { formatPrice } from "@/lib/utils";
+import { DEMO_DAYS } from "@/lib/billing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -111,7 +112,7 @@ const statusText: Record<string, string> = {
   verified: "موثّق",
   rejected: "مرفوض",
   pending: "معلّقة",
-  trial: "ديمو 3 أيام",
+  trial: `ديمو ${DEMO_DAYS} أيام`,
   active: "فعّال 6 أشهر",
   expired: "منتهي",
   suspended: "موقوف",
@@ -756,7 +757,7 @@ export function RepDashboard({
                         </TableCell>
                         <TableCell>
                           <p className="whitespace-nowrap">
-                            {seller.subscriptionStatus === "trial" ? "3 أيام" : "6 أشهر"}
+                            {seller.subscriptionStatus === "trial" ? `${DEMO_DAYS} أيام` : "6 أشهر"}
                           </p>
                           <strong>{formatPrice(seller.pricePaid)}</strong>
                         </TableCell>
