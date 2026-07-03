@@ -22,7 +22,7 @@ import { isRateLimited } from "../src/lib/rate-limit";
 import { contrastText, mediaUrl } from "../src/lib/utils";
 import { validUpload } from "../src/app/api/uploads/route";
 import { atStockLimit, canOrder, nextQuantity } from "../src/lib/inventory";
-import { decodeOrder, encodeOrder } from "../src/lib/order-link";
+import { orderRequestSchema } from "../src/lib/orders";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
@@ -130,9 +130,11 @@ assert.equal(canOrder(tracked), true);
 assert.equal(canOrder({ ...tracked, stock: 0 }), false);
 assert.equal(nextQuantity(tracked, 2, 1), 2);
 assert.equal(atStockLimit(tracked, 2), true);
-const order = { items: [{ id: "product-1", quantity: 2, size: "XL طويل", imageIndex: 1 }], customer: { name: "علي", area: "المنصور", landmark: "قرب المجمع" } };
-assert.deepEqual(decodeOrder(encodeOrder(order)), order);
-assert.equal(decodeOrder("broken"), null);
+assert.equal(orderRequestSchema.safeParse({
+  sellerSlug: "store",
+  items: [{ id: "product-1", quantity: 2, size: "XL طويل", imageIndex: 1 }],
+  customer: { name: "علي", area: "المنصور", landmark: "قرب المجمع" },
+}).success, true);
 assert.equal(
   receiptSchema.safeParse({
     sellerId: "seller-1",

@@ -45,6 +45,7 @@ export default async function CatalogPage({
     <>
       <Catalog
         seller={{
+          slug: seller.slug,
           name: seller.name,
           description: seller.description,
           whatsappPhone: seller.whatsappPhone,

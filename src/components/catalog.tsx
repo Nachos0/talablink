@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Grid2X2,
   Heart,
   ImageIcon,
+  LoaderCircle,
   MessageCircleMore,
   Minus,
   PackageOpen,
@@ -36,7 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { contrastText, formatPrice } from "@/lib/utils";
 import { atStockLimit, nextQuantity } from "@/lib/inventory";
-import { decodeOrder, encodeOrder } from "@/lib/order-link";
+import { createCatalogOrder } from "@/app/s/[slug]/actions";
 
 type CatalogProduct = {
   id: string;
@@ -56,6 +57,7 @@ type CatalogProduct = {
 
 type CatalogProps = {
   seller: {
+    slug: string;
     name: string;
     description: string | null;
     whatsappPhone: string;
@@ -96,7 +98,7 @@ function ProductGallery({ product, active, onChange }: { product: CatalogProduct
         if (Math.abs(distance) > 40) move(distance > 0 ? -1 : 1);
       }}
     >
-      <ProductImage key={images[active]} src={images[active] || null} name={`${product.name} ${active + 1}`} className="absolute inset-0 h-full scale-[1.333] object-center" />
+      <ProductImage key={images[active]} src={images[active] || null} name={`${product.name} ${active + 1}`} className="absolute inset-0 h-full !object-contain object-center" />
       {images.length > 1 && (
         <>
           <button className="absolute start-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95" onClick={() => move(-1)} aria-label="الصورة السابقة"><ArrowRight /></button>
@@ -280,37 +282,10 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [choices, setChoices] = useState<Record<string, { size: string; imageIndex: number }>>({});
   const [customer, setCustomer] = useState({ name: "", area: "", landmark: "" });
-  const [catalogUrl, setCatalogUrl] = useState("");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState("");
   const [query, setQuery] = useState("");
   const bestSellerRail = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setCatalogUrl(`${window.location.origin}${window.location.pathname}`);
-      const payload = decodeOrder(new URLSearchParams(window.location.search).get("order"));
-      if (!payload) return;
-      const restoredQuantities: Record<string, number> = {};
-      const restoredChoices: Record<string, { size: string; imageIndex: number }> = {};
-      for (const item of payload.items) {
-        const product = products.find((candidate) => candidate.id === item.id);
-        if (!product?.isAvailable || (product.sizes.length && !product.sizes.includes(item.size))) continue;
-        restoredQuantities[item.id] = nextQuantity(product, 0, item.quantity);
-        restoredChoices[item.id] = {
-          size: product.sizes.length ? item.size : "",
-          imageIndex: Math.min(item.imageIndex, Math.max(0, product.imageUrls.length - 1)),
-        };
-      }
-      if (Object.keys(restoredQuantities).length) {
-        setQuantities(restoredQuantities);
-        setChoices(restoredChoices);
-        setCustomer(payload.customer);
-        setCartOpen(true);
-      }
-    });
-    return () => { active = false; };
-  }, [products]);
 
   const openProduct = (product: CatalogProduct) => {
     setSelectedSize(choices[product.id]?.size || "");
@@ -357,36 +332,53 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
     }
   };
 
-  const message = useMemo(() => {
+  const openWhatsApp = async () => {
+    setOrderError("");
+    setSubmittingOrder(true);
+    const popup = window.open("about:blank", "_blank");
     const items = cart.map((product) => ({
       id: product.id,
       quantity: quantities[product.id],
       size: choices[product.id]?.size || "",
       imageIndex: choices[product.id]?.imageIndex || 0,
     }));
-    const orderUrl = catalogUrl ? `${catalogUrl}?order=${encodeOrder({ items, customer })}` : "";
-    return [
-      "مرحباً، أريد أطلب:",
-      "",
-      ...cart.flatMap((product) => {
-        const choice = choices[product.id];
-        const image = product.imageUrls[choice?.imageIndex || 0] || product.imageUrl;
-        return [
-          `• ${product.name} × ${quantities[product.id]} = ${formatPrice(currentPrice(product) * quantities[product.id])}`,
-          ...(choice?.size ? [`  المقاس: ${choice.size}`] : []),
-          ...(image && catalogUrl ? [`  الصورة: ${new URL(image, catalogUrl).href}`] : []),
-        ];
-      }),
-      "",
-      `المجموع: ${formatPrice(total)}`,
-      `الاسم: ${customer.name}`,
-      `المنطقة: ${customer.area}`,
-      `أقرب نقطة دالة: ${customer.landmark}`,
-      ...(orderUrl ? ["", `رابط الطلب: ${orderUrl}`] : []),
-    ].join("\n");
-  }, [cart, quantities, choices, total, customer, catalogUrl]);
-
-  const openWhatsApp = () => window.open(`https://wa.me/${seller.whatsappPhone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    try {
+      const result = await createCatalogOrder({ sellerSlug: seller.slug, customer, items });
+      if ("error" in result) {
+        popup?.close();
+        return setOrderError(result.error || "تعذر إنشاء رابط الطلب");
+      }
+      const orderUrl = `${window.location.origin}${result.path}`;
+      const message = [
+        "مرحباً، أريد أطلب:",
+        "",
+        ...cart.flatMap((product) => {
+          const choice = choices[product.id];
+          const image = product.imageUrls[choice?.imageIndex || 0] || product.imageUrl;
+          return [
+            `• ${product.name} × ${quantities[product.id]} = ${formatPrice(currentPrice(product) * quantities[product.id])}`,
+            ...(choice?.size ? [`  المقاس: ${choice.size}`] : []),
+            ...(image ? [`  الصورة: ${new URL(image, window.location.origin).href}`] : []),
+          ];
+        }),
+        "",
+        `المجموع: ${formatPrice(total)}`,
+        `الاسم: ${customer.name}`,
+        `العنوان: ${customer.area}`,
+        ...(customer.landmark ? [`أقرب نقطة دالة: ${customer.landmark}`] : []),
+        "",
+        `تفاصيل الطلب: ${orderUrl}`,
+      ].join("\n");
+      const whatsappUrl = `https://wa.me/${seller.whatsappPhone}?text=${encodeURIComponent(message)}`;
+      if (popup) popup.location.href = whatsappUrl;
+      else window.open(whatsappUrl, "_self");
+    } catch {
+      popup?.close();
+      setOrderError("تعذر إنشاء رابط الطلب. حاول مرة ثانية.");
+    } finally {
+      setSubmittingOrder(false);
+    }
+  };
   const slide = (direction: number) => bestSellerRail.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
 
   return (
@@ -554,12 +546,12 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                   </div>
                 )})}
                 <div className="grid gap-3 border-t pt-5">
-                  <div className="field-group"><Label htmlFor="customer-name">الاسم</Label><Input id="customer-name" maxLength={160} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="اكتب اسمك" /></div>
-                  <div className="field-group"><Label htmlFor="customer-area">المنطقة</Label><Input id="customer-area" maxLength={160} value={customer.area} onChange={(e) => setCustomer({ ...customer, area: e.target.value })} placeholder="مثلاً: المنصور" /></div>
+                  <div className="field-group"><Label htmlFor="customer-name">الاسم *</Label><Input id="customer-name" required maxLength={80} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="اكتب اسمك" /></div>
+                  <div className="field-group"><Label htmlFor="customer-area">العنوان *</Label><Input id="customer-area" required maxLength={120} value={customer.area} onChange={(e) => setCustomer({ ...customer, area: e.target.value })} placeholder="مثلاً: المنصور، شارع 14" /></div>
                   <div className="field-group"><Label htmlFor="customer-landmark">أقرب نقطة دالة</Label><Input id="customer-landmark" maxLength={160} value={customer.landmark} onChange={(e) => setCustomer({ ...customer, landmark: e.target.value })} placeholder="مثلاً: قرب المجمع" /></div>
                 </div>
               </div>
-              <div className="-mx-5 -mb-5 border-t bg-card p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">المجموع</span><strong className="text-xl">{formatPrice(total)}</strong></div><Button className="w-full" size="lg" onClick={openWhatsApp}><MessageCircleMore /> اطلب عبر واتساب</Button></div>
+              <div className="-mx-5 -mb-5 border-t bg-card p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">المجموع</span><strong className="text-xl">{formatPrice(total)}</strong></div>{orderError && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{orderError}</p>}<Button className="w-full" size="lg" disabled={submittingOrder || customer.name.trim().length < 2 || customer.area.trim().length < 2} onClick={openWhatsApp}>{submittingOrder ? <LoaderCircle className="animate-spin" /> : <MessageCircleMore />} {submittingOrder ? "جاري إنشاء الطلب…" : "اطلب عبر واتساب"}</Button></div>
             </>
           )}
         </SheetContent>
@@ -570,7 +562,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
         {selectedProduct && (
-          <DialogContent className={`product-dialog product-dialog-${theme} max-w-3xl overflow-hidden p-0`}>
+          <DialogContent className={`product-dialog product-dialog-${theme} max-w-3xl overflow-y-auto p-0`}>
             <div className="product-dialog-layout grid md:grid-cols-[1.05fr_.95fr]">
               <ProductGallery product={selectedProduct} active={selectedImage} onChange={chooseImage} />
               <div className="product-dialog-copy flex min-h-80 flex-col p-6 sm:p-8">

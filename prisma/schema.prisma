@@ -121,6 +121,7 @@ model Seller {
   potentialClient        PotentialClient?
   categories             Category[]
   products               Product[]
+  orders                 CatalogOrder[]
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
@@ -267,4 +268,18 @@ model Product {
 
   @@index([sellerId, sortOrder])
   @@index([categoryId])
+}
+
+model CatalogOrder {
+  id               String   @id @default(cuid())
+  sellerId         String
+  seller           Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  customerName     String
+  customerArea     String
+  customerLandmark String?
+  items            Json
+  total            Int
+  createdAt        DateTime @default(now())
+
+  @@index([sellerId, createdAt])
 }
