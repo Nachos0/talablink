@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export function AuthForm({
@@ -83,10 +84,9 @@ export function AuthForm({
             <Label htmlFor={`${role}-password`}>كلمة المرور</Label>
             <div className="relative">
               <LockKeyhole className="pointer-events-none absolute start-3.5 top-3.5 size-4 text-muted-foreground" />
-              <Input
+              <PasswordInput
                 id={`${role}-password`}
                 name="password"
-                type="password"
                 className="ps-10"
                 autoComplete="current-password"
                 required

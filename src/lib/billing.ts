@@ -1,6 +1,6 @@
 export const SUBSCRIPTION_PRICE = 35000;
 export const SUBSCRIPTION_MONTHS = 6;
-export const DEMO_DAYS = 3;
+export const DEMO_DAYS = 7;
 
 export function subscriptionEnd(start: Date, plan: "trial" | "active" = "active") {
   const end = new Date(start);

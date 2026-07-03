@@ -21,6 +21,7 @@ import { developmentSellerLogin, secureEqual } from "../src/lib/auth";
 import { isRateLimited } from "../src/lib/rate-limit";
 import { contrastText, mediaUrl } from "../src/lib/utils";
 import { validUpload } from "../src/app/api/uploads/route";
+import { atStockLimit, canOrder, nextQuantity } from "../src/lib/inventory";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
@@ -111,12 +112,22 @@ const product = productSchema.parse({
   description: "",
   price: 1000,
   imageUrl: "",
+  imageUrls: [],
   categoryId: "",
   isAvailable: true,
 });
 assert.equal(productSchema.safeParse(product).success, true);
 assert.equal(product.offerPrice, null);
+assert.equal(product.trackStock, false);
+assert.equal(product.stock, 0);
+assert.equal(productSchema.safeParse({ ...product, trackStock: true, stock: -1 }).success, false);
 assert.equal(productSchema.safeParse({ ...product, offerPrice: 0 }).success, false);
+assert.equal(productSchema.safeParse({ ...product, imageUrls: Array(9).fill("https://example.com/image.jpg") }).success, false);
+const tracked = { isAvailable: true, trackStock: true, stock: 2 };
+assert.equal(canOrder(tracked), true);
+assert.equal(canOrder({ ...tracked, stock: 0 }), false);
+assert.equal(nextQuantity(tracked, 2, 1), 2);
+assert.equal(atStockLimit(tracked, 2), true);
 assert.equal(
   receiptSchema.safeParse({
     sellerId: "seller-1",
@@ -186,18 +197,18 @@ assert.equal(
 
 assert.equal(SUBSCRIPTION_PRICE, 35000);
 assert.equal(SUBSCRIPTION_MONTHS, 6);
-assert.equal(DEMO_DAYS, 3);
+assert.equal(DEMO_DAYS, 7);
 const demo = demoSubscription(new Date("2026-01-15T00:00:00Z"));
 assert.equal(demo.paymentStatus, "unpaid");
 assert.equal(demo.isActive, true);
-assert.equal(demo.subscriptionEndsAt.toISOString(), "2026-01-18T00:00:00.000Z");
+assert.equal(demo.subscriptionEndsAt.toISOString(), "2026-01-22T00:00:00.000Z");
 assert.equal(
   subscriptionEnd(new Date("2026-01-15T00:00:00Z")).toISOString(),
   "2026-07-15T00:00:00.000Z",
 );
 assert.equal(
   subscriptionEnd(new Date("2026-01-15T00:00:00Z"), "trial").toISOString(),
-  "2026-01-18T00:00:00.000Z",
+  "2026-01-22T00:00:00.000Z",
 );
 assert.equal(
   catalogIsAvailable({
@@ -286,7 +297,7 @@ assert.equal(
     paymentStatus: "unpaid",
     subscriptionStatus: "trial",
     subscriptionEndsAt: null,
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
   }),
   false,
 );

@@ -67,6 +67,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -253,8 +254,7 @@ function SellerDialog({
           {!seller && (
             <div className="field-group">
               <Label>كلمة المرور الأولية</Label>
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 {...form.register("password")}
               />
@@ -371,8 +371,7 @@ function PasswordDialog({
         </DialogHeader>
         <div className="field-group">
           <Label>كلمة المرور الجديدة</Label>
-          <Input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
@@ -474,8 +473,7 @@ function RepDialog({ rep, trigger }: { rep?: Rep; trigger: React.ReactNode }) {
             </div>
             <div className="field-group">
               <Label>{rep ? "كلمة مرور جديدة (اختياري)" : "كلمة المرور"}</Label>
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 {...form.register("password")}
               />

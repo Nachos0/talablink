@@ -21,17 +21,18 @@ export async function saveProduct(input: unknown): Promise<ActionResult> {
   const seller = await requireSeller();
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { id, categoryId, ...data } = parsed.data;
+  const { id, categoryId, imageUrls, ...data } = parsed.data;
+  const productData = { ...data, imageUrl: imageUrls[0] || null, imageUrls };
 
   if (categoryId && !(await db.category.findFirst({ where: { id: categoryId, sellerId: seller.id } }))) {
     return { error: "القسم غير صحيح" };
   }
 
   if (id) {
-    const updated = await db.product.updateMany({ where: { id, sellerId: seller.id }, data: { ...data, categoryId } });
+    const updated = await db.product.updateMany({ where: { id, sellerId: seller.id }, data: { ...productData, categoryId } });
     if (!updated.count) return { error: "المنتج غير موجود" };
   } else {
-    await db.product.create({ data: { ...data, categoryId, sellerId: seller.id } });
+    await db.product.create({ data: { ...productData, categoryId, sellerId: seller.id } });
   }
   refresh(seller.slug);
   return { ok: true };

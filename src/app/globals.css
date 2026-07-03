@@ -418,7 +418,7 @@ html[data-theme="dark"] .theme-icon-dark {
   aspect-ratio: 3.4;
 }
 .catalog-theme-fashion .catalog-text-banner {
-  min-height: 18rem;
+  min-height: 13.5rem;
   justify-content: center;
   text-align: center;
 }
@@ -497,7 +497,7 @@ html[data-theme="dark"] .theme-icon-dark {
   aspect-ratio: 2.5;
 }
 .catalog-theme-menu .catalog-text-banner {
-  min-height: 17rem;
+  min-height: 12.75rem;
 }
 .catalog-theme-menu .catalog-card {
   border: 0;
@@ -647,7 +647,7 @@ html[data-theme="dark"] .catalog-theme-menu .catalog-best-sellers {
   @apply h-full w-full object-cover;
 }
 .catalog-text-banner {
-  @apply relative isolate flex min-h-56 items-center overflow-hidden rounded-2xl px-7 py-10 sm:min-h-72 sm:px-12;
+  @apply relative isolate flex min-h-[10.5rem] items-center overflow-hidden rounded-2xl px-7 py-7 sm:min-h-[13.5rem] sm:px-12;
   background-image:
     radial-gradient(circle at 12% 18%, rgb(255 255 255 / 20%), transparent 25%),
     linear-gradient(120deg, transparent 35%, rgb(255 255 255 / 12%));
@@ -815,7 +815,7 @@ html[data-theme="dark"] .catalog-theme-menu .catalog-best-sellers {
   border-radius: 0;
 }
 .catalog-theme-fashion .catalog-text-banner {
-  min-height: clamp(18rem, 48vw, 36rem);
+  min-height: clamp(13.5rem, 36vw, 27rem);
 }
 .catalog-theme-fashion .catalog-category-row {
   position: sticky;

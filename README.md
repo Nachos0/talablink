@@ -74,7 +74,7 @@ Development-only demo accounts after explicitly running `npm run db:seed`:
 - Reps claim prospects in `/rep/potential-clients` before messaging them. Active Instagram and Iraqi phone duplicates are blocked, stale claims expire automatically, and conversion creates the seller under the same rep.
 - Rep rules, sales messages, and training live under `/rep/rules`, `/rep/messages`, and `/rep/training`. Admin manages all claims at `/admin/potential-clients`.
 
-The available terms are a free 3-day demo and 35,000 IQD for six months. The public catalog closes automatically at expiry. Set `PAYMENT_INSTRUCTIONS_AR` to the real account instructions reps should copy; reps must not collect payments directly.
+The available terms are a free 7-day demo and 35,000 IQD for six months. The public catalog closes automatically at expiry. Set `PAYMENT_INSTRUCTIONS_AR` to the real account instructions reps should copy; reps must not collect payments directly.
 
 ## Commands
 

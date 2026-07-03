@@ -32,6 +32,7 @@ import {
 import { sellerLogout } from "@/app/(auth)/actions";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct, toggleProduct, updateStore } from "@/app/seller/actions";
 import { categorySchema, productSchema, storeSchema, type CategoryInput, type CategoryOutput, type ProductInput, type ProductOutput, type StoreInput, type StoreOutput } from "@/lib/validation";
+import { canOrder } from "@/lib/inventory";
 import { contrastText, formatPrice } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { UploadField } from "@/components/upload-field";
+import { MultiUploadField, UploadField } from "@/components/upload-field";
 
 type Category = { id: string; name: string; sortOrder: number };
 type Product = {
@@ -54,7 +55,10 @@ type Product = {
   price: number;
   offerPrice: number | null;
   imageUrl: string | null;
+  imageUrls: string[];
   isAvailable: boolean;
+  trackStock: boolean;
+  stock: number;
   isBestSeller: boolean;
   sortOrder: number;
   categoryId: string | null;
@@ -100,15 +104,19 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
       price: product?.price ?? 0,
       offerPrice: product?.offerPrice && product.offerPrice > 0 ? product.offerPrice : "",
       imageUrl: product?.imageUrl || "",
+      imageUrls: product?.imageUrls.length ? product.imageUrls : product?.imageUrl ? [product.imageUrl] : [],
       categoryId: product?.categoryId || "",
       sortOrder: product?.sortOrder ?? 0,
       isAvailable: product?.isAvailable ?? true,
+      trackStock: product?.trackStock ?? false,
+      stock: product?.stock ?? 0,
       isBestSeller: product?.isBestSeller ?? false,
     },
   });
   const isAvailable = useWatch({ control: form.control, name: "isAvailable" });
+  const trackStock = useWatch({ control: form.control, name: "trackStock" });
   const isBestSeller = useWatch({ control: form.control, name: "isBestSeller" });
-  const imageUrl = useWatch({ control: form.control, name: "imageUrl" });
+  const imageUrls = useWatch({ control: form.control, name: "imageUrls" }) || [];
 
   const submit = form.handleSubmit((values) => startTransition(async () => {
     const result = await saveProduct({
@@ -149,8 +157,15 @@ function ProductDialog({ product, categories, trigger }: { product?: Product; ca
           </label>
           <div className="field-group"><Label>الترتيب</Label><Input type="number" min="0" dir="ltr" {...form.register("sortOrder")} /></div>
           <div className="field-group"><Label>القسم</Label><select className="h-11 rounded-xl border bg-background px-3 text-sm" {...form.register("categoryId")}><option value="">بدون قسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
-          <UploadField label="صورة المنتج" value={imageUrl} onChange={value => form.setValue("imageUrl", value, { shouldValidate: true })} allowUrl />
+          <MultiUploadField value={imageUrls} onChange={value => form.setValue("imageUrls", value, { shouldValidate: true })} />
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">متوفر</span><span className="text-xs text-muted-foreground">الزبون يكدر يضيفه للسلة</span></span><Switch checked={Boolean(isAvailable)} onCheckedChange={(value) => form.setValue("isAvailable", value)} /></label>
+          <div className={`rounded-xl border p-3.5 transition-colors duration-200 ${trackStock ? "border-primary/40 bg-primary/5" : ""}`}>
+            <label className="flex items-center justify-between">
+              <span><span className="block text-sm font-semibold">تتبّع المخزون</span><span className="text-xs text-muted-foreground">حدد عدد القطع المتوفرة لهذا المنتج</span></span>
+              <Switch checked={Boolean(trackStock)} onCheckedChange={(value) => form.setValue("trackStock", value)} />
+            </label>
+            {Boolean(trackStock) && <div className="mt-3 border-t pt-3"><Label htmlFor={`product-stock-${product?.id || "new"}`}>الكمية المتوفرة</Label><Input id={`product-stock-${product?.id || "new"}`} className="mt-2" type="number" min="0" dir="ltr" {...form.register("stock")} /><FieldError message={form.formState.errors.stock?.message} /><p className="mt-1.5 text-xs text-muted-foreground">عند وصولها للصفر يظهر المنتج نافد ولا ينضاف للسلة.</p></div>}
+          </div>
           <label className="flex items-center justify-between rounded-xl border p-3.5"><span><span className="block text-sm font-semibold">من الأكثر مبيعاً</span><span className="text-xs text-muted-foreground">يظهر بشريط مميز أعلى الكاتالوج</span></span><Switch checked={Boolean(isBestSeller)} onCheckedChange={(value) => form.setValue("isBestSeller", value)} /></label>
           {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</p>}
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button><Button type="submit" disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ المنتج"}</Button></DialogFooter>
@@ -436,7 +451,7 @@ function StoreLink({ url, seller }: { url: string; seller: SellerData }) {
 }
 
 export function SellerDashboard({ seller, products, categories, publicUrl }: { seller: SellerData; products: Product[]; categories: Category[]; publicUrl: string }) {
-  const active = products.filter((product) => product.isAvailable).length;
+  const active = products.filter(canOrder).length;
   const stats = [
     ["كل المنتجات", products.length, Package],
     ["المتوفرة", active, PackageCheck],
@@ -484,7 +499,7 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
                         <div key={product.id} className="rounded-xl border p-4">
                           <div className="flex items-start gap-3">
                             {product.imageUrl ? <img src={product.imageUrl} alt="" className="size-14 rounded-xl border object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted text-zinc-400"><ImageIcon /></span>}
-                            <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="mt-1 text-sm text-muted-foreground">{product.category?.name || "بدون قسم"} · {formatPrice(product.price)}</p></div>
+                            <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="mt-1 text-sm text-muted-foreground">{product.category?.name || "بدون قسم"} · {formatPrice(product.price)}</p>{product.trackStock && <Badge variant={product.stock ? "secondary" : "destructive"} className="mt-2">{product.stock ? `${product.stock} قطعة` : "نفد المخزون"}</Badge>}</div>
                             <Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); }} />
                           </div>
                           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -496,13 +511,14 @@ export function SellerDashboard({ seller, products, categories, publicUrl }: { s
                     </div>
                     <div className="hidden md:block">
                       <Table>
-                        <TableHeader><TableRow><TableHead>المنتج</TableHead><TableHead>القسم</TableHead><TableHead>السعر</TableHead><TableHead>متوفر</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
+                        <TableHeader><TableRow><TableHead>المنتج</TableHead><TableHead>القسم</TableHead><TableHead>السعر</TableHead><TableHead>المخزون</TableHead><TableHead>متوفر</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
                         <TableBody>
                           {products.map((product) => (
                             <TableRow key={product.id}>
                               <TableCell><div className="flex min-w-52 items-center gap-3">{product.imageUrl ? /* User-provided image hosts are unrestricted in this MVP. */ <img src={product.imageUrl} alt="" className="size-11 rounded-lg border object-cover" /> : <span className="grid size-11 place-items-center rounded-lg bg-muted text-zinc-400"><ImageIcon /></span>}<div><p className="font-bold">{product.name}</p>{product.description && <p className="max-w-64 truncate text-xs text-muted-foreground">{product.description}</p>}</div></div></TableCell>
                               <TableCell>{product.category?.name || "-"}</TableCell>
                               <TableCell className="whitespace-nowrap font-semibold">{formatPrice(product.price)}</TableCell>
+                              <TableCell>{product.trackStock ? <Badge variant={product.stock ? "secondary" : "destructive"}>{product.stock ? `${product.stock} قطعة` : "نفد"}</Badge> : <span className="text-sm text-muted-foreground">غير محدود</span>}</TableCell>
                               <TableCell><Switch checked={product.isAvailable} aria-label={`Toggle ${product.name}`} onCheckedChange={async (checked) => { await toggleProduct(product.id, checked); }} /></TableCell>
                               <TableCell>
                                 <DropdownMenu>

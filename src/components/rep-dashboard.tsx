@@ -52,6 +52,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -224,7 +225,7 @@ function SellerDialog({
             <Label>
               {seller ? "كلمة مرور جديدة (اختياري)" : "كلمة المرور"}
             </Label>
-            <Input type="password" {...form.register("password")} />
+            <PasswordInput {...form.register("password")} />
           </div>
           <div className="field-group">
             <Label>ملاحظات العميل</Label>

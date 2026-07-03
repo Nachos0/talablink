@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { contrastText, formatPrice } from "@/lib/utils";
+import { atStockLimit, nextQuantity } from "@/lib/inventory";
 
 type CatalogProduct = {
   id: string;
@@ -43,7 +44,10 @@ type CatalogProduct = {
   price: number;
   offerPrice: number | null;
   imageUrl: string | null;
+  imageUrls: string[];
   isAvailable: boolean;
+  trackStock: boolean;
+  stock: number;
   isBestSeller: boolean;
   categoryId: string | null;
 };
@@ -70,11 +74,49 @@ type CatalogProps = {
 
 const currentPrice = (product: CatalogProduct) =>
   product.offerPrice && product.offerPrice > 0 ? product.offerPrice : product.price;
-
 function ProductImage({ src, name, className = "aspect-[4/3]" }: { src: string | null; name: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <div className={`grid place-items-center bg-muted text-muted-foreground/50 ${className}`}><ImageIcon className="size-9" aria-hidden /></div>;
   return <img src={src} alt={name} onError={() => setFailed(true)} className={`w-full object-cover ${className}`} />;
+}
+
+function ProductGallery({ product }: { product: CatalogProduct }) {
+  const images = product.imageUrls.length ? product.imageUrls : product.imageUrl ? [product.imageUrl] : [];
+  const [active, setActive] = useState(0);
+  const touchStart = useRef(0);
+  const move = (change: number) => setActive((current) => (current + change + images.length) % images.length);
+
+  return (
+    <div
+      className="product-dialog-media relative min-h-72 overflow-hidden bg-muted md:min-h-[32rem]"
+      onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
+      onTouchEnd={(event) => {
+        const distance = event.changedTouches[0].clientX - touchStart.current;
+        if (Math.abs(distance) > 40) move(distance > 0 ? -1 : 1);
+      }}
+    >
+      <ProductImage key={images[active]} src={images[active] || null} name={`${product.name} ${active + 1}`} className="absolute inset-0 h-full" />
+      {images.length > 1 && (
+        <>
+          <button className="absolute start-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95" onClick={() => move(-1)} aria-label="الصورة السابقة"><ArrowRight /></button>
+          <button className="absolute end-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95" onClick={() => move(1)} aria-label="الصورة التالية"><ArrowLeft /></button>
+          <span className="absolute end-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">{active + 1} / {images.length}</span>
+          <div className="absolute inset-x-3 bottom-3 z-10 flex justify-center gap-2 overflow-x-auto">
+            {images.map((image, index) => (
+              <button key={image} onClick={() => setActive(index)} className={`size-12 shrink-0 overflow-hidden rounded-lg border-2 bg-muted transition-[border-color,transform] duration-150 active:scale-95 ${active === index ? "border-white" : "border-transparent opacity-75"}`} aria-label={`عرض الصورة ${index + 1}`} aria-pressed={active === index}>
+                <img src={image} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {!product.isAvailable && (
+        <span className="absolute inset-0 z-20 grid place-items-center bg-card/75 backdrop-blur-sm">
+          <Badge variant="secondary">غير متوفر حالياً</Badge>
+        </span>
+      )}
+    </div>
+  );
 }
 
 function Price({ product }: { product: CatalogProduct }) {
@@ -116,7 +158,7 @@ function ProductCard({
     <div className={`theme-quantity theme-quantity-${theme}`} onClick={(event) => event.stopPropagation()}>
       <button onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></button>
       <strong>{quantity}</strong>
-      <button onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></button>
+      <button disabled={atStockLimit(product, quantity)} onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></button>
     </div>
   );
 
@@ -188,7 +230,7 @@ function ProductCard({
     <div className={`flex items-center justify-between rounded-xl bg-primary text-primary-foreground ${minimal ? "h-9 w-20" : "h-11"}`}>
       <button className={`grid h-full place-items-center active:scale-95 ${minimal ? "w-8" : "w-11"}`} onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus className="size-4" /></button>
       <strong>{quantity}</strong>
-      <button className={`grid h-full place-items-center active:scale-95 ${minimal ? "w-8" : "w-11"}`} onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus className="size-4" /></button>
+      <button disabled={atStockLimit(product, quantity)} className={`grid h-full place-items-center active:scale-95 disabled:opacity-40 ${minimal ? "w-8" : "w-11"}`} onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus className="size-4" /></button>
     </div>
   );
   return (
@@ -251,7 +293,12 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
   const itemCount = cart.reduce((total, product) => total + quantities[product.id], 0);
   const total = cart.reduce((sum, product) => sum + currentPrice(product) * quantities[product.id], 0);
   const update = (id: string, change: number, showCart = false) => {
-    setQuantities((current) => ({ ...current, [id]: Math.max(0, (current[id] || 0) + change) }));
+    const product = products.find((item) => item.id === id);
+    if (!product || (change > 0 && !product.isAvailable)) return;
+    setQuantities((current) => ({
+      ...current,
+      [id]: nextQuantity(product, current[id] || 0, change),
+    }));
     if (change > 0 && showCart) {
       setSelectedProduct(null);
       setCartOpen(true);
@@ -428,7 +475,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                 {cart.map((product) => (
                   <div className="flex items-center gap-3 rounded-xl border p-3" key={product.id}>
                     <div className="min-w-0 flex-1"><p className="truncate font-bold">{product.name}</p><p className="text-sm text-muted-foreground">{formatPrice(currentPrice(product) * quantities[product.id])}</p></div>
-                    <div className="flex items-center gap-2"><Button size="icon" variant="secondary" className="size-8" onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></Button><span className="w-5 text-center font-bold">{quantities[product.id]}</span><Button size="icon" variant="secondary" className="size-8" onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></Button></div>
+                    <div className="flex items-center gap-2"><Button size="icon" variant="secondary" className="size-8" onClick={() => update(product.id, -1)} aria-label="تقليل"><Minus /></Button><span className="w-5 text-center font-bold">{quantities[product.id]}</span><Button size="icon" variant="secondary" className="size-8" disabled={atStockLimit(product, quantities[product.id])} onClick={() => update(product.id, 1)} aria-label="زيادة"><Plus /></Button></div>
                     <Button size="icon" variant="ghost" className="size-8 text-red-600" onClick={() => setQuantities((value) => ({ ...value, [product.id]: 0 }))} aria-label="حذف"><Trash2 /></Button>
                   </div>
                 ))}
@@ -451,18 +498,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
         {selectedProduct && (
           <DialogContent className={`product-dialog product-dialog-${theme} max-w-3xl overflow-hidden p-0`}>
             <div className="product-dialog-layout grid md:grid-cols-[1.05fr_.95fr]">
-              <div className="product-dialog-media relative min-h-72 overflow-hidden bg-muted md:min-h-[32rem]">
-                <ProductImage
-                  src={selectedProduct.imageUrl}
-                  name={selectedProduct.name}
-                  className="absolute inset-0 h-full"
-                />
-                {!selectedProduct.isAvailable && (
-                  <span className="absolute inset-0 grid place-items-center bg-card/75 backdrop-blur-sm">
-                    <Badge variant="secondary">غير متوفر حالياً</Badge>
-                  </span>
-                )}
-              </div>
+              <ProductGallery key={selectedProduct.id} product={selectedProduct} />
               <div className="product-dialog-copy flex min-h-80 flex-col p-6 sm:p-8">
                 <DialogHeader>
                   <span className="product-dialog-label mb-2 flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
@@ -478,6 +514,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                 </DialogHeader>
                 <div className="mt-auto border-t pt-6">
                   <Price product={selectedProduct} />
+                  {selectedProduct.trackStock && selectedProduct.isAvailable && <p className={`mt-2 text-xs font-semibold ${selectedProduct.stock <= 5 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>{selectedProduct.stock <= 5 ? `باقي ${selectedProduct.stock} فقط` : `${selectedProduct.stock} قطعة متوفرة`}</p>}
                   <div className="mt-5">
                     {!quantities[selectedProduct.id] ? (
                       <Button
@@ -492,7 +529,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                       <div className="flex h-12 items-center justify-between rounded-xl bg-primary text-primary-foreground">
                         <button className="grid h-full w-14 place-items-center active:scale-95" onClick={() => update(selectedProduct.id, -1)} aria-label="تقليل"><Minus /></button>
                         <strong>{quantities[selectedProduct.id]}</strong>
-                        <button className="grid h-full w-14 place-items-center active:scale-95" onClick={() => update(selectedProduct.id, 1)} aria-label="زيادة"><Plus /></button>
+                        <button disabled={atStockLimit(selectedProduct, quantities[selectedProduct.id])} className="grid h-full w-14 place-items-center active:scale-95 disabled:opacity-40" onClick={() => update(selectedProduct.id, 1)} aria-label="زيادة"><Plus /></button>
                       </div>
                     )}
                   </div>

@@ -33,6 +33,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   Table,
@@ -276,8 +277,7 @@ function ConvertDialog({ lead }: { lead: Lead }) {
         </div>
         <div className="field-group">
           <Label>كلمة المرور</Label>
-          <Input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

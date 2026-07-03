@@ -88,9 +88,12 @@ export const productSchema = z.object({
     .optional()
     .transform((value) => value === "" || value == null ? null : value),
   imageUrl: optionalMediaUrl.transform((value) => value || null),
+  imageUrls: z.array(mediaUrl).max(8, "تقدر تضيف لحد 8 صور").default([]),
   categoryId: optionalText,
   sortOrder: z.coerce.number().int().min(0).default(0),
   isAvailable: z.coerce.boolean().default(false),
+  trackStock: z.coerce.boolean().default(false),
+  stock: z.coerce.number().int().min(0, "الكمية ما تصير سالبة").default(0),
   isBestSeller: z.coerce.boolean().default(false),
 }).refine(
   ({ offerPrice, price }) => offerPrice == null || offerPrice < price,

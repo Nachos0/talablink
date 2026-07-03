@@ -4,6 +4,7 @@ import { Store } from "lucide-react";
 import { Catalog } from "@/components/catalog";
 import { db } from "@/lib/db";
 import { catalogIsAvailable } from "@/lib/billing";
+import { canOrder } from "@/lib/inventory";
 import { mediaUrl } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -58,7 +59,10 @@ export default async function CatalogPage({
           primaryColor: seller.primaryColor,
         }}
         categories={seller.categories.map(({ id, name }) => ({ id, name }))}
-        products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, isAvailable, isBestSeller, categoryId }) => ({ id, name, description, price, offerPrice, imageUrl: mediaUrl(imageUrl), isAvailable, isBestSeller, categoryId }))}
+        products={seller.products.map(({ id, name, description, price, offerPrice, imageUrl, imageUrls, isAvailable, trackStock, stock, isBestSeller, categoryId }) => {
+          const images = [...new Set([imageUrl, ...imageUrls].filter(Boolean))].map((url) => mediaUrl(url)!);
+          return { id, name, description, price, offerPrice, imageUrl: images[0] || null, imageUrls: images, isAvailable: canOrder({ isAvailable, trackStock, stock }), trackStock, stock, isBestSeller, categoryId };
+        })}
         orderThankYou={welcome === "1"}
       />
       <footer className="border-t bg-card py-8 text-center text-sm text-muted-foreground">Powered by <Link href="/" className="font-bold text-foreground">TalabLink · رابط طلب</Link></footer>
