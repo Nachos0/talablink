@@ -23,6 +23,7 @@ import { contrastText, mediaUrl } from "../src/lib/utils";
 import { validUpload } from "../src/app/api/uploads/route";
 import { atStockLimit, canOrder, nextQuantity } from "../src/lib/inventory";
 import { orderRequestSchema } from "../src/lib/orders";
+import { isMobileDevice, whatsappUrl } from "../src/lib/whatsapp";
 
 assert.equal(normalizePhone("0770 123 4567"), "9647701234567");
 assert.equal(normalizePhone("+964 780 123 4567"), "9647801234567");
@@ -133,8 +134,11 @@ assert.equal(atStockLimit(tracked, 2), true);
 assert.equal(orderRequestSchema.safeParse({
   sellerSlug: "store",
   items: [{ id: "product-1", quantity: 2, size: "XL طويل", imageIndex: 1 }],
-  customer: { name: "علي", area: "المنصور", landmark: "قرب المجمع" },
+  customer: { name: "علي", phone: "07701234567", area: "المنصور", landmark: "قرب المجمع" },
 }).success, true);
+assert.equal(isMobileDevice("Mozilla/5.0 (Linux; Android 15)"), true);
+assert.equal(whatsappUrl("9647700000000", "hello", true), "whatsapp://send?phone=9647700000000&text=hello");
+assert.equal(whatsappUrl("9647700000000", "hello", false), "https://web.whatsapp.com/send?phone=9647700000000&text=hello");
 assert.equal(
   receiptSchema.safeParse({
     sellerId: "seller-1",

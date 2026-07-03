@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
-import { CalendarDays, Hash, MapPin, PackageCheck, Store, UserRound } from "lucide-react";
+import { CalendarDays, Hash, MapPin, PackageCheck, Phone, Store, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { orderItemsSchema } from "@/lib/orders";
 import { contrastText, formatPrice, mediaUrl } from "@/lib/utils";
+import { OrderStatus } from "@/components/order-status";
 
 export const metadata = {
   title: "تفاصيل الطلب",
@@ -50,10 +51,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </div>
           </div>
 
-          <div className="grid gap-3 border-b bg-muted/30 p-5 sm:grid-cols-2 sm:p-6">
+          <div className="grid gap-3 border-b bg-muted/30 p-5 sm:grid-cols-3 sm:p-6">
             <div className="flex gap-3 rounded-2xl border bg-card p-4"><UserRound className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">اسم الزبون</p><strong className="mt-1 block">{order.customerName}</strong></div></div>
+            <a href={`tel:+${order.customerPhone}`} className="flex gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/50"><Phone className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">رقم الموبايل</p><strong className="mt-1 block" dir="ltr">+{order.customerPhone}</strong></div></a>
             <div className="flex gap-3 rounded-2xl border bg-card p-4"><MapPin className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">العنوان</p><strong className="mt-1 block">{order.customerArea}</strong>{order.customerLandmark && <span className="mt-1 block text-sm text-muted-foreground">{order.customerLandmark}</span>}</div></div>
           </div>
+
+          <OrderStatus orderId={order.id} />
 
           <div className="p-5 sm:p-6">
             <h2 className="mb-4 font-black">المنتجات المختارة</h2>

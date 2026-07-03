@@ -44,6 +44,7 @@ export async function createCatalogOrder(input: unknown) {
     data: {
       sellerId: seller.id,
       customerName: parsed.data.customer.name,
+      customerPhone: parsed.data.customer.phone,
       customerArea: parsed.data.customer.area,
       customerLandmark: parsed.data.customer.landmark || null,
       items,

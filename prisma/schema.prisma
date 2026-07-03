@@ -275,6 +275,7 @@ model CatalogOrder {
   sellerId         String
   seller           Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   customerName     String
+  customerPhone    String   @default("")
   customerArea     String
   customerLandmark String?
   items            Json

@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { normalizePhone } from "@/lib/validation";
 
 export const orderRequestSchema = z.object({
   sellerSlug: z.string().min(1),
   customer: z.object({
     name: z.string().trim().min(2, "الاسم مطلوب").max(80),
+    phone: z.string().trim().transform(normalizePhone).pipe(z.string().regex(/^9647\d{9}$/, "اكتب رقم موبايل عراقي صحيح")),
     area: z.string().trim().min(2, "العنوان مطلوب").max(120),
     landmark: z.string().trim().max(160),
   }),

@@ -38,6 +38,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { contrastText, formatPrice } from "@/lib/utils";
 import { atStockLimit, nextQuantity } from "@/lib/inventory";
 import { createCatalogOrder } from "@/app/s/[slug]/actions";
+import { isMobileDevice, whatsappUrl } from "@/lib/whatsapp";
 
 type CatalogProduct = {
   id: string;
@@ -281,7 +282,7 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [choices, setChoices] = useState<Record<string, { size: string; imageIndex: number }>>({});
-  const [customer, setCustomer] = useState({ name: "", area: "", landmark: "" });
+  const [customer, setCustomer] = useState({ name: "", phone: "", area: "", landmark: "" });
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [query, setQuery] = useState("");
@@ -335,7 +336,8 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
   const openWhatsApp = async () => {
     setOrderError("");
     setSubmittingOrder(true);
-    const popup = window.open("about:blank", "_blank");
+    const mobile = isMobileDevice(navigator.userAgent);
+    const popup = mobile ? null : window.open("about:blank", "_blank");
     const items = cart.map((product) => ({
       id: product.id,
       quantity: quantities[product.id],
@@ -354,24 +356,23 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
         "",
         ...cart.flatMap((product) => {
           const choice = choices[product.id];
-          const image = product.imageUrls[choice?.imageIndex || 0] || product.imageUrl;
           return [
             `• ${product.name} × ${quantities[product.id]} = ${formatPrice(currentPrice(product) * quantities[product.id])}`,
             ...(choice?.size ? [`  المقاس: ${choice.size}`] : []),
-            ...(image ? [`  الصورة: ${new URL(image, window.location.origin).href}`] : []),
           ];
         }),
         "",
         `المجموع: ${formatPrice(total)}`,
         `الاسم: ${customer.name}`,
+        `رقم الموبايل: ${customer.phone}`,
         `العنوان: ${customer.area}`,
         ...(customer.landmark ? [`أقرب نقطة دالة: ${customer.landmark}`] : []),
         "",
         `تفاصيل الطلب: ${orderUrl}`,
       ].join("\n");
-      const whatsappUrl = `https://wa.me/${seller.whatsappPhone}?text=${encodeURIComponent(message)}`;
-      if (popup) popup.location.href = whatsappUrl;
-      else window.open(whatsappUrl, "_self");
+      const url = whatsappUrl(seller.whatsappPhone, message, mobile);
+      if (popup) popup.location.href = url;
+      else window.open(url, "_self");
     } catch {
       popup?.close();
       setOrderError("تعذر إنشاء رابط الطلب. حاول مرة ثانية.");
@@ -547,11 +548,12 @@ export function Catalog({ seller, categories, products, orderThankYou = false }:
                 )})}
                 <div className="grid gap-3 border-t pt-5">
                   <div className="field-group"><Label htmlFor="customer-name">الاسم *</Label><Input id="customer-name" required maxLength={80} value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="اكتب اسمك" /></div>
+                  <div className="field-group"><Label htmlFor="customer-phone">رقم الموبايل *</Label><Input id="customer-phone" required inputMode="tel" dir="ltr" maxLength={20} value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="07XX XXX XXXX" /></div>
                   <div className="field-group"><Label htmlFor="customer-area">العنوان *</Label><Input id="customer-area" required maxLength={120} value={customer.area} onChange={(e) => setCustomer({ ...customer, area: e.target.value })} placeholder="مثلاً: المنصور، شارع 14" /></div>
                   <div className="field-group"><Label htmlFor="customer-landmark">أقرب نقطة دالة</Label><Input id="customer-landmark" maxLength={160} value={customer.landmark} onChange={(e) => setCustomer({ ...customer, landmark: e.target.value })} placeholder="مثلاً: قرب المجمع" /></div>
                 </div>
               </div>
-              <div className="-mx-5 -mb-5 border-t bg-card p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">المجموع</span><strong className="text-xl">{formatPrice(total)}</strong></div>{orderError && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{orderError}</p>}<Button className="w-full" size="lg" disabled={submittingOrder || customer.name.trim().length < 2 || customer.area.trim().length < 2} onClick={openWhatsApp}>{submittingOrder ? <LoaderCircle className="animate-spin" /> : <MessageCircleMore />} {submittingOrder ? "جاري إنشاء الطلب…" : "اطلب عبر واتساب"}</Button></div>
+              <div className="-mx-5 -mb-5 border-t bg-card p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">المجموع</span><strong className="text-xl">{formatPrice(total)}</strong></div>{orderError && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{orderError}</p>}<Button className="w-full" size="lg" disabled={submittingOrder || customer.name.trim().length < 2 || customer.phone.replace(/\D/g, "").length < 10 || customer.area.trim().length < 2} onClick={openWhatsApp}>{submittingOrder ? <LoaderCircle className="animate-spin" /> : <MessageCircleMore />} {submittingOrder ? "جاري إنشاء الطلب…" : "اطلب عبر واتساب"}</Button></div>
             </>
           )}
         </SheetContent>
