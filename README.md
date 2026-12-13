@@ -1,6 +1,8 @@
 # TalabLink · رابط طلب
 
-Multi-tenant WhatsApp catalogs with seller, sales-rep, and admin dashboards.
+A shop can put its products on one page and share the link with customers. Customers pick what they want and send the order through WhatsApp.
+
+Sellers manage their own catalogs. Sales reps and admins have separate dashboards for onboarding shops and tracking commissions. The [rep application page](https://github.com/Nachos0/talablink-rep-application) lives in its own repo.
 
 ## Stack
 
