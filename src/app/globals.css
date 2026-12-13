@@ -1774,7 +1774,7 @@ html[data-theme="dark"] .product-dialog-fashion button.bg-primary {
   margin-top: .3rem;
   font-size: .8rem;
 }
-.theme-menu-order button {
+.theme-menu-order a {
   display: grid;
   width: 2.4rem;
   height: 2.4rem;
@@ -1994,10 +1994,12 @@ html[data-theme="dark"] .product-dialog-fashion button.bg-primary {
   justify-content: flex-end;
   gap: 1.5rem;
 }
-.landing-reveal {
-  animation: landing-reveal linear both;
-  animation-timeline: view();
-  animation-range: entry 5% cover 28%;
+@supports (animation-timeline: view()) {
+  .landing-reveal {
+    animation: landing-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 28%;
+  }
 }
 @keyframes landing-copy-in {
   from { opacity: 0; transform: translateY(1.2rem); }

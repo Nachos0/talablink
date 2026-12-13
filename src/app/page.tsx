@@ -6,7 +6,6 @@ import {
   Heart,
   MessageCircleMore,
   PackageCheck,
-  Plus,
   ShoppingBag,
   Sparkles,
   Store,
@@ -24,9 +23,9 @@ export default function Home() {
   return (
     <main className="landing-page min-h-[100dvh] overflow-hidden">
       <header className="landing-nav shell">
-        <Link href="/" className="landing-logo" aria-label="طلب لنك، الصفحة الرئيسية">
+        <Link href="/" className="landing-logo" aria-label="رابط طلب، الصفحة الرئيسية">
           <span className="landing-logo-mark"><Store aria-hidden /></span>
-          <span>طلب لنك</span>
+          <span>رابط طلب</span>
         </Link>
         <nav className="landing-nav-links" aria-label="التنقل الرئيسي">
           <Link href="#how">شلون يشتغل؟</Link>
@@ -39,7 +38,7 @@ export default function Home() {
 
       <section className="landing-hero shell">
         <div className="landing-hero-copy">
-          <p className="landing-eyebrow"><Sparkles aria-hidden /> متجرك صار أسهل</p>
+          <p className="landing-eyebrow">كتالوگ وطلبات واتساب</p>
           <h1>
             كل منتجاتك.
             <span>برابط واحد.</span>
@@ -71,9 +70,7 @@ export default function Home() {
             <div><strong>الطلب جاهز</strong><small>ينرسل على واتساب</small></div>
             <Check aria-hidden />
           </div>
-          <div className="landing-float-card landing-float-products">
-            <strong>+12</strong><small>منتج مرتب</small>
-          </div>
+          
         </div>
       </section>
 
@@ -88,7 +85,7 @@ export default function Home() {
       <section className="landing-themes shell" id="themes">
         <div className="landing-themes-heading landing-reveal">
           <p>ثلاث تجارب. هوية متجرك.</p>
-          <h2>مو ثيمات تغيّر اللون.<br />كل واحد يغيّر طريقة التسوّق.</h2>
+          <h2>اختار طريقة العرض<br />اللي تناسب منتجاتك.</h2>
         </div>
         <div className="landing-theme-stage">
           <article className="landing-theme-fashion landing-reveal">
@@ -121,7 +118,7 @@ export default function Home() {
             </div>
             <div className="theme-menu-order">
               <div><strong>دجاج مشوي بالزعفران</strong><small>مع رز وسلطة طازجة</small><b>١٨٬٠٠٠ د.ع</b></div>
-              <button aria-label="إضافة"><Plus /></button>
+              <Link href="/s/um-ali-kitchen" aria-label="افتح المنيو التجريبي"><ArrowLeft aria-hidden /></Link>
             </div>
             <div className="theme-ad-copy">
               <h3>منيو يشهّي قبل أول لقمة.</h3>
@@ -200,10 +197,11 @@ export default function Home() {
       </section>
 
       <footer className="landing-footer shell">
-        <div className="landing-logo"><span className="landing-logo-mark"><Store aria-hidden /></span><span>طلب لنك</span></div>
+        <div className="landing-logo"><span className="landing-logo-mark"><Store aria-hidden /></span><span>رابط طلب</span></div>
         <p>متجر بسيط للمشاريع العراقية.</p>
         <div>
           <Link href="/rep/login">دخول المندوب</Link>
+          <a href="https://repsapply-tl.vercel.app/">قدّم كمندوب</a>
           <Link href="/admin/login">الإدارة</Link>
         </div>
       </footer>
