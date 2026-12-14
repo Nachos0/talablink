@@ -1,0 +1,40 @@
+.tl{--mark:#883923;--rule:#d7d4ca;background:#fffdf8;color:#242720;min-height:100vh;padding-inline:max(5%,calc((100% - 1090px)/2));font-size:17px;line-height:1.75}
+[data-theme=dark] .tl{--mark:#ffb597;--rule:#44463d;background:#20211d;color:#fcfaf1}
+.tl header,.tl nav,.tl footer,.tl .price,.tl figcaption,.tl .shop-actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.tl header,.tl .price,.tl figcaption{justify-content:space-between}
+.tl header{padding-block:22px;border-bottom:2px solid}
+.tl a{text-underline-offset:5px;text-decoration:underline}
+.tl .wordmark,.tl nav a{text-decoration:none}
+.tl a:hover,.tl a:focus-visible{color:var(--mark);text-decoration:underline}
+.tl .wordmark{font-size:30px;font-weight:700;color:var(--mark)}
+.tl section{padding-block:52px;border-bottom:1px solid var(--rule)}
+.tl .shop-intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-block:64px}
+.tl .kicker{font-weight:600;color:var(--mark)}
+.tl h1{font-size:clamp(38px,4.45vw,59px);line-height:1.32;margin:12px 0 20px;font-weight:700}
+.tl h1+p{font-size:20px;max-width:465px}
+.tl .shop-actions{margin-top:26px}
+.tl .solid{padding:10px 20px;background:var(--mark);color:#fff;text-decoration:none;font-weight:600}
+.tl .solid:hover,.tl .solid:focus-visible{color:white;background:#552819}
+[data-theme=dark] .tl .solid{color:#172019}
+[data-theme=dark] .tl .solid:hover{background:#ffd2ba}
+.tl img{width:100%;height:auto;object-fit:cover;aspect-ratio:1.28}
+.tl figcaption{font-size:15px;gap:8px;padding-top:10px}
+.tl h2{font-size:clamp(25px,3vw,34px);font-weight:700}
+.tl ol,.tl .catalogs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;margin-top:28px}
+.tl h3{font-weight:700;font-size:21px;margin-bottom:8px}
+.tl li{border-top:1px solid var(--rule);padding-top:14px}
+.tl .catalogs img{aspect-ratio:1.6}
+.tl footer{padding:25px 0 72px;font-size:15px}
+.tl footer strong{margin-inline-end:auto}
+@media(max-width:760px){
+ .tl header{gap:6px;padding-block:12px}
+ .tl nav{gap:17px;font-size:14px}
+ .tl .shop-intro,.tl ol{grid-template-columns:1fr;gap:24px}
+ .tl .shop-intro,.tl section{padding-block:30px}
+ .tl .catalogs{gap:10px}
+ .tl .catalogs img{aspect-ratio:1}
+ .tl h1+p{font-size:18px}
+ .tl .shop-actions,.tl footer{gap:14px;font-size:15px}
+ .tl .solid{padding:10px 14px}
+ .tl footer strong{width:100%}
+}
